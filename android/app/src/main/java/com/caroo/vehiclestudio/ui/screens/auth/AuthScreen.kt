@@ -52,6 +52,7 @@ import com.caroo.vehiclestudio.ui.theme.AccentPrimary
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.SurfaceCard
 import com.caroo.vehiclestudio.ui.theme.TextMuted
 import com.caroo.vehiclestudio.ui.theme.TextPrimary
@@ -107,7 +108,7 @@ fun AuthScreen(
                         Icon(
                             imageVector = Icons.Rounded.DirectionsCar,
                             contentDescription = null,
-                            tint = TextPrimary,
+                            tint = OnAccent,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -174,7 +175,7 @@ fun AuthScreen(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) TextPrimary else TextMuted,
+                                    color = if (selected) OnAccent else TextMuted,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -233,14 +234,18 @@ fun AuthScreen(
                     Button(
                         onClick = { onAuthenticated(email, name.takeIf { isSignUp }) },
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AccentPrimary,
+                            contentColor = OnAccent
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
                     ) {
                         Text(
                             text = if (isSignUp) "Create Account" else "Sign In to Showroom",
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnAccent
                         )
                     }
 

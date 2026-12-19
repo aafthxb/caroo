@@ -72,6 +72,7 @@ import com.caroo.vehiclestudio.ui.theme.AccentPrimary
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.StatusError
 import com.caroo.vehiclestudio.ui.theme.SurfaceCard
 import com.caroo.vehiclestudio.ui.theme.TextMuted
@@ -441,12 +442,15 @@ fun CustomizerWebViewScreen(
                                     webViewRef?.loadUrl(targetUrl)
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentPrimary,
+                                    contentColor = OnAccent
+                                ),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = OnAccent, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Retry")
+                                Text("Retry", color = OnAccent)
                             }
                         }
                     }

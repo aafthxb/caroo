@@ -68,6 +68,7 @@ import com.caroo.vehiclestudio.ui.theme.AccentTrack
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.SurfaceGlass
 import com.caroo.vehiclestudio.ui.theme.SurfaceGlassFallback
 import com.caroo.vehiclestudio.ui.theme.TextMuted
@@ -299,14 +300,14 @@ fun CaptureHudScreen(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = if (active) TextPrimary else TextMuted,
+                                tint = if (active) OnAccent else TextMuted,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (active) TextPrimary else TextMuted
+                                color = if (active) OnAccent else TextMuted
                             )
                         }
                     }

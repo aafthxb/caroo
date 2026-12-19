@@ -56,6 +56,7 @@ import com.caroo.vehiclestudio.ui.theme.AccentPrimary
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.StatusReady
 import com.caroo.vehiclestudio.ui.theme.StatusWarn
 import com.caroo.vehiclestudio.ui.theme.SurfaceCard
@@ -348,14 +349,18 @@ fun PreScanReviewSheet(
                     onStartReconstruction(selectedMake, selectedModel, selectedStyle, confidence)
                 },
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AccentPrimary,
+                    contentColor = OnAccent
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
                 Text(
                     text = "Start 3D Reconstruction",
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    color = OnAccent
                 )
             }
 

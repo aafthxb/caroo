@@ -1,10 +1,11 @@
 package com.caroo.vehiclestudio.ui.screens.showroom
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -29,6 +31,9 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,21 +47,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.caroo.vehiclestudio.data.model.MockGarage
+import androidx.compose.ui.unit.sp
 import com.caroo.vehiclestudio.data.model.SavedBuild
+import com.caroo.vehiclestudio.data.model.ScannedVehicle
 import com.caroo.vehiclestudio.data.model.StockVehicle
+import com.caroo.vehiclestudio.data.model.ZonePaint
 import com.caroo.vehiclestudio.data.model.bodyStyleLabel
+import com.caroo.vehiclestudio.ui.components.VehicleArt
+import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
 import com.caroo.vehiclestudio.ui.theme.MonoSpecTextStyle
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.OnPrimary
 import com.caroo.vehiclestudio.ui.theme.OnSurface
 import com.caroo.vehiclestudio.ui.theme.OnSurfaceMuted
@@ -64,16 +70,19 @@ import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
 import com.caroo.vehiclestudio.ui.theme.Outline
 import com.caroo.vehiclestudio.ui.theme.OutlineVariant
 import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.StatusError
+import com.caroo.vehiclestudio.ui.theme.StatusReady
+import com.caroo.vehiclestudio.ui.theme.StatusWarn
 import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainer
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
-import com.caroo.vehiclestudio.ui.theme.parseHexColor
-import kotlinx.serialization.json.Json
-
-private enum class ShowroomTab(val label: String) {
-    HOME("HOME"),
-    EXPLORE("EXPLORE")
-}
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 private val CarBodyStyles = listOf(
     "hatchback" to "Hatchback",
@@ -82,279 +91,223 @@ private val CarBodyStyles = listOf(
     "coupe" to "Coupe"
 )
 
-private data class GarageCarouselEntry(
+private data class GarageCarouselItem(
     val id: String,
     val title: String,
     val spec: String,
+    val eyebrow: String,
     val bodyStyle: String,
-    val primaryColor: Color,
-    val accentColor: Color,
+    val paints: Map<String, ZonePaint>,
     val build: SavedBuild?,
+    val scan: ScannedVehicle?,
     val vehicle: StockVehicle?
 )
 
-@Composable
-fun ShowroomScreen(
-    vehicles: List<StockVehicle>,
-    contentPadding: PaddingValues,
-    onSelectVehicle: (StockVehicle) -> Unit,
-    savedBuilds: List<SavedBuild> = emptyList(),
-    onLaunchScan: () -> Unit = {},
-    onSelectBuild: ((SavedBuild) -> Unit)? = null
-) {
-    val context = LocalContext.current
-
-    val carVehicles = remember(vehicles) {
-        vehicles.filter { it.vehicleType == "car" }
-    }
-
-    val carBuilds = remember(savedBuilds, context) {
-        if (savedBuilds.isNotEmpty()) {
-            savedBuilds.filter { it.vehicleType == "car" }
-                .sortedByDescending { it.updatedAt }
-        } else {
-            runCatching {
-                val parser = Json {
-                    ignoreUnknownKeys = true
-                    isLenient = true
-                    coerceInputValues = true
-                }
-                val raw = context.assets.open("mocks/mock-garage.json")
-                    .bufferedReader()
-                    .use { it.readText() }
-                parser.decodeFromString<MockGarage>(raw)
-                    .savedBuilds
-                    .filter { it.vehicleType == "car" }
-                    .sortedByDescending { it.updatedAt }
-            }.getOrDefault(emptyList())
-        }
-    }
-
-    val garageEntries = remember(carBuilds, carVehicles) {
-        if (carBuilds.isNotEmpty()) {
-            carBuilds.map { build ->
-                val matchedVehicle = carVehicles.find { it.id == build.vehicleId }
-                    ?: carVehicles.firstOrNull()
-                val zoneCount = if (build.sourceType == "scan") {
-                    1
-                } else {
-                    matchedVehicle?.editableZones?.size ?: build.zonePaints.size.coerceAtLeast(1)
-                }
-                val primaryHex = build.zonePaints["body_main"]?.hex
-                    ?: build.zonePaints["unified_body"]?.hex
-                    ?: build.primarySwatch
-                val accentHex = build.zonePaints["roof"]?.hex
-                    ?: matchedVehicle?.defaultPaints?.get("roof")?.hex
-                    ?: "#171A20"
-                val zoneWord = if (zoneCount == 1) "ZONE" else "ZONES"
-                GarageCarouselEntry(
-                    id = build.id,
-                    title = build.buildName,
-                    spec = "${build.primaryFinish.uppercase()} · $zoneCount $zoneWord",
-                    bodyStyle = matchedVehicle?.bodyStyle ?: "hatchback",
-                    primaryColor = parseHexColor(primaryHex, OnSurfaceVariant),
-                    accentColor = parseHexColor(accentHex, SurfaceContainerHigh),
-                    build = build,
-                    vehicle = matchedVehicle
-                )
-            }
-        } else {
-            carVehicles.take(3).map { car ->
-                val primaryHex = car.defaultPaints["body_main"]?.hex ?: "#919093"
-                val accentHex = car.defaultPaints["roof"]?.hex ?: "#171A20"
-                GarageCarouselEntry(
-                    id = car.id,
-                    title = car.displayName,
-                    spec = "${bodyStyleLabel(car.bodyStyle).uppercase()} · ${car.editableZones.size} ZONES",
-                    bodyStyle = car.bodyStyle,
-                    primaryColor = parseHexColor(primaryHex, OnSurfaceVariant),
-                    accentColor = parseHexColor(accentHex, SurfaceContainerHigh),
-                    build = null,
-                    vehicle = car
-                )
-            }
-        }
-    }
-
-    val openGarageEntry: (GarageCarouselEntry) -> Unit = { entry ->
+private fun formatEditedAge(iso: String): String {
+    return try {
+        val edited = Instant.parse(iso)
+        val hours = max(1L, Duration.between(edited, Instant.now()).toHours())
         when {
-            entry.build != null && onSelectBuild != null -> onSelectBuild(entry.build)
-            entry.vehicle != null -> onSelectVehicle(entry.vehicle)
-            carVehicles.isNotEmpty() -> onSelectVehicle(carVehicles.first())
+            hours < 24 -> "${hours}H AGO"
+            hours < 24 * 30 -> "${hours / 24}D AGO"
+            else -> DateTimeFormatter.ofPattern("MMM d", Locale.US)
+                .withZone(ZoneOffset.UTC)
+                .format(edited)
+                .uppercase(Locale.US)
         }
-    }
-
-    var activeTab by remember { mutableStateOf(ShowroomTab.HOME) }
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedBrand by remember { mutableStateOf("all") }
-    var selectedStyle by remember { mutableStateOf("all") }
-
-    val brands = remember(carVehicles) {
-        listOf("all") + carVehicles.map { it.make }.distinct()
-    }
-
-    val filteredCars = remember(carVehicles, searchQuery, selectedBrand, selectedStyle) {
-        val q = searchQuery.trim().lowercase()
-        carVehicles.filter { car ->
-            val brandOk = selectedBrand == "all" || car.make == selectedBrand
-            val styleOk = selectedStyle == "all" || car.bodyStyle == selectedStyle
-            val queryOk = q.isEmpty() ||
-                car.displayName.lowercase().contains(q) ||
-                car.make.lowercase().contains(q) ||
-                car.model.lowercase().contains(q) ||
-                bodyStyleLabel(car.bodyStyle).lowercase().contains(q)
-            brandOk && styleOk && queryOk
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianSurface)
-            .padding(top = contentPadding.calculateTopPadding())
-    ) {
-        // Minimal monochrome HOME | EXPLORE underline tabs
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            ShowroomTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Column(
-                    modifier = Modifier
-                        .clickable { activeTab = tab }
-                        .padding(top = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) OnSurface else OnSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(2.dp)
-                            .background(if (selected) Primary else Color.Transparent)
-                    )
-                }
-            }
-        }
-        HorizontalDivider(thickness = 1.dp, color = OutlineVariant)
-
-        if (activeTab == ShowroomTab.HOME) {
-            HomeTabContent(
-                heroEntry = garageEntries.firstOrNull(),
-                garageEntries = garageEntries,
-                carVehicles = carVehicles,
-                bottomPadding = contentPadding.calculateBottomPadding(),
-                onContinueBuild = { entry -> openGarageEntry(entry) },
-                onLaunchScan = onLaunchScan,
-                onSelectGarageEntry = openGarageEntry,
-                onSelectStyle = { styleId ->
-                    selectedStyle = styleId
-                    selectedBrand = "all"
-                    searchQuery = ""
-                    activeTab = ShowroomTab.EXPLORE
-                }
-            )
-        } else {
-            ExploreTabContent(
-                searchQuery = searchQuery,
-                onSearchChange = { searchQuery = it },
-                brands = brands,
-                selectedBrand = selectedBrand,
-                onSelectBrand = { selectedBrand = it },
-                selectedStyle = selectedStyle,
-                onSelectStyle = { selectedStyle = it },
-                filteredCars = filteredCars,
-                bottomPadding = contentPadding.calculateBottomPadding(),
-                onResetFilters = {
-                    searchQuery = ""
-                    selectedBrand = "all"
-                    selectedStyle = "all"
-                },
-                onSelectVehicle = onSelectVehicle
-            )
-        }
+    } catch (_: Exception) {
+        "RECENT"
     }
 }
 
+private fun resolveCarPaints(
+    basePaints: Map<String, ZonePaint>,
+    overrides: Map<String, ZonePaint>?
+): Map<String, ZonePaint> {
+    if (overrides.isNullOrEmpty()) return basePaints
+    val merged = basePaints.toMutableMap()
+    merged.putAll(overrides)
+    if (overrides.containsKey("unified_body") && !overrides.containsKey("body_main")) {
+        merged["body_main"] = overrides.getValue("unified_body")
+    }
+    return merged
+}
+
 @Composable
-private fun HomeTabContent(
-    heroEntry: GarageCarouselEntry?,
-    garageEntries: List<GarageCarouselEntry>,
-    carVehicles: List<StockVehicle>,
-    bottomPadding: androidx.compose.ui.unit.Dp,
-    onContinueBuild: (GarageCarouselEntry) -> Unit,
-    onLaunchScan: () -> Unit,
-    onSelectGarageEntry: (GarageCarouselEntry) -> Unit,
+fun HomeScreen(
+    vehicles: List<StockVehicle>,
+    savedBuilds: List<SavedBuild>,
+    myScans: List<ScannedVehicle>,
+    contentPadding: PaddingValues,
+    onContinueBuild: (SavedBuild) -> Unit,
+    onSelectVehicle: (StockVehicle) -> Unit,
+    onOpenScanTab: () -> Unit,
     onSelectStyle: (String) -> Unit
 ) {
+    val carStock = remember(vehicles) {
+        vehicles.filter { it.vehicleType == "car" }
+    }
+    val carBuilds = remember(savedBuilds) {
+        savedBuilds.filter { it.vehicleType == "car" }
+            .sortedByDescending { it.updatedAt }
+    }
+    val carScans = remember(myScans) {
+        myScans.filter { it.vehicleType == "car" }
+    }
+
+    val garageItems = remember(carBuilds, carScans, carStock) {
+        val coveredScanIds = mutableSetOf<String>()
+        val items = mutableListOf<GarageCarouselItem>()
+
+        carBuilds.forEach { build ->
+            if (build.sourceType == "scan") {
+                coveredScanIds.add(build.vehicleId)
+            }
+            val stockMatch = if (build.sourceType == "stock") {
+                carStock.find { it.id == build.vehicleId }
+            } else null
+            val scanMatch = if (build.sourceType == "scan") {
+                carScans.find { it.id == build.vehicleId }
+            } else null
+            val fallbackStock = stockMatch
+                ?: carStock.find { it.modelTag == scanMatch?.modelTag }
+                ?: carStock.firstOrNull()
+            val bodyStyle = scanMatch?.bodyStyle ?: fallbackStock?.bodyStyle ?: "hatchback"
+            val zoneCount = if (build.sourceType == "scan") {
+                1
+            } else {
+                stockMatch?.editableZones?.size ?: build.zonePaints.size.coerceAtLeast(1)
+            }
+            val zoneWord = if (zoneCount == 1) "ZONE" else "ZONES"
+            items += GarageCarouselItem(
+                id = build.id,
+                title = build.buildName,
+                spec = "${build.primaryFinish.uppercase()} · $zoneCount $zoneWord",
+                eyebrow = "LAST EDITED · ${formatEditedAge(build.updatedAt)}",
+                bodyStyle = bodyStyle,
+                paints = resolveCarPaints(fallbackStock?.defaultPaints.orEmpty(), build.zonePaints),
+                build = build,
+                scan = scanMatch,
+                vehicle = fallbackStock
+            )
+        }
+
+        carScans.forEach { scan ->
+            if (scan.status == "completed" && scan.id !in coveredScanIds) {
+                val matched = carStock.find {
+                    it.modelTag == scan.modelTag || it.bodyStyle == scan.bodyStyle
+                }
+                items += GarageCarouselItem(
+                    id = scan.id,
+                    title = scan.name,
+                    spec = "${bodyStyleLabel(scan.bodyStyle).uppercase()} · 360° SCAN",
+                    eyebrow = "${bodyStyleLabel(scan.bodyStyle).uppercase()} · 360° SCAN",
+                    bodyStyle = scan.bodyStyle,
+                    paints = matched?.defaultPaints ?: mapOf(
+                        "body_main" to ZonePaint(hex = "#919093", finish = "metallic")
+                    ),
+                    build = null,
+                    scan = scan,
+                    vehicle = matched
+                )
+            }
+        }
+
+        items
+    }
+
+    val heroItem = remember(garageItems, carStock) {
+        garageItems.firstOrNull() ?: carStock.firstOrNull()?.let { firstCar ->
+            GarageCarouselItem(
+                id = firstCar.id,
+                title = firstCar.displayName,
+                spec = "${bodyStyleLabel(firstCar.bodyStyle).uppercase()} · ${firstCar.editableZones.size} ZONES",
+                eyebrow = "${bodyStyleLabel(firstCar.bodyStyle).uppercase()} · ${firstCar.editableZones.size} ZONES",
+                bodyStyle = firstCar.bodyStyle,
+                paints = firstCar.defaultPaints,
+                build = null,
+                scan = null,
+                vehicle = firstCar
+            )
+        }
+    }
+
+    val homeGarageItems = remember(garageItems, heroItem) {
+        if (heroItem == null) garageItems else garageItems.filter { it.id != heroItem.id }
+    }
+
+    val openItem: (GarageCarouselItem) -> Unit = { item ->
+        when {
+            item.build != null -> onContinueBuild(item.build)
+            item.vehicle != null -> onSelectVehicle(item.vehicle)
+            carStock.isNotEmpty() -> onSelectVehicle(carStock.first())
+        }
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 20.dp, bottom = bottomPadding + 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianSurface),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 28.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // 1. Hero Card: Active Build
-        if (heroEntry != null) {
+        if (heroItem != null) {
             item {
                 Box(modifier = Modifier.padding(horizontal = 20.dp)) {
                     HeroBuildCard(
-                        entry = heroEntry,
-                        onContinue = { onContinueBuild(heroEntry) }
+                        item = heroItem,
+                        onContinue = { openItem(heroItem) }
                     )
                 }
             }
         }
 
-        // 2. Quick Scan Strip
         item {
             Box(modifier = Modifier.padding(horizontal = 20.dp)) {
-                QuickScanStrip(onClick = onLaunchScan)
+                QuickScanStrip(onClick = onOpenScanTab)
             }
         }
 
-        // 3. Horizontal Your Garage Carousel
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Your Garage",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OnSurface
-                    )
-                    Text(
-                        text = "${garageEntries.size} ${if (garageEntries.size == 1) "BUILD" else "BUILDS"}",
-                        style = MonoSpecTextStyle,
-                        color = OnSurfaceVariant
-                    )
-                }
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(garageEntries, key = { it.id }) { entry ->
-                        GarageCarouselCard(
-                            entry = entry,
-                            onClick = { onSelectGarageEntry(entry) }
+        if (homeGarageItems.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Your Garage",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
                         )
+                        Text(
+                            text = "${homeGarageItems.size} ${if (homeGarageItems.size == 1) "BUILD" else "BUILDS"}",
+                            style = MonoSpecTextStyle,
+                            color = OnSurfaceVariant
+                        )
+                    }
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(homeGarageItems, key = { it.id }) { item ->
+                            GarageCarouselCard(
+                                item = item,
+                                onClick = { openItem(item) }
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 4. 2x2 Browse Styles Grid
         item {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -366,28 +319,18 @@ private fun HomeTabContent(
                     color = OnSurface
                 )
 
-                val rows = CarBodyStyles.chunked(2)
-                rows.forEach { pair ->
+                CarBodyStyles.chunked(2).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         pair.forEach { (styleId, styleLabel) ->
-                            val sampleCar = carVehicles.find { it.bodyStyle == styleId }
-                                ?: carVehicles.firstOrNull()
-                            val primaryColor = parseHexColor(
-                                sampleCar?.defaultPaints?.get("body_main")?.hex ?: "#919093",
-                                OnSurfaceVariant
-                            )
-                            val accentColor = parseHexColor(
-                                sampleCar?.defaultPaints?.get("roof")?.hex ?: "#171A20",
-                                SurfaceContainerHigh
-                            )
+                            val sampleCar = carStock.find { it.bodyStyle == styleId }
+                                ?: carStock.firstOrNull()
                             BrowseStyleTile(
                                 label = styleLabel,
                                 bodyStyle = styleId,
-                                primaryColor = primaryColor,
-                                accentColor = accentColor,
+                                paints = sampleCar?.defaultPaints.orEmpty(),
                                 onClick = { onSelectStyle(styleId) },
                                 modifier = Modifier.weight(1f)
                             )
@@ -401,9 +344,19 @@ private fun HomeTabContent(
 
 @Composable
 private fun HeroBuildCard(
-    entry: GarageCarouselEntry,
+    item: GarageCarouselItem,
     onContinue: () -> Unit
 ) {
+    val overlayBrush = remember {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.Transparent,
+                0.45f to ObsidianSurface.copy(alpha = 0.78f),
+                1.0f to ObsidianSurface
+            )
+        )
+    }
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = SurfaceContainer,
@@ -414,30 +367,20 @@ private fun HeroBuildCard(
             .clickable(onClick = onContinue)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CarStudioSilhouette(
-                bodyStyle = entry.bodyStyle,
-                primaryColor = entry.primaryColor,
-                accentColor = entry.accentColor,
+            VehicleArt(
+                bodyStyle = item.bodyStyle,
+                paints = item.paints,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 20.dp)
-                    .fillMaxWidth(0.86f)
-                    .aspectRatio(2.2f)
+                    .padding(top = 18.dp)
+                    .fillMaxWidth(0.90f)
+                    .aspectRatio(2.4f)
             )
 
-            // Monochrome bottom scrim
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.48f to ObsidianSurface.copy(alpha = 0.72f),
-                                1.0f to ObsidianSurface
-                            )
-                        )
-                    )
+                    .background(overlayBrush)
             )
 
             Column(
@@ -449,12 +392,12 @@ private fun HeroBuildCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (entry.build != null) "LAST EDITED · ${entry.spec}" else entry.spec,
+                        text = item.eyebrow,
                         style = MonoSpecTextStyle,
                         color = OnSurfaceVariant
                     )
                     Text(
-                        text = entry.title,
+                        text = item.title,
                         style = MaterialTheme.typography.headlineLarge,
                         color = OnSurface,
                         maxLines = 1,
@@ -534,7 +477,7 @@ private fun QuickScanStrip(onClick: () -> Unit) {
 
 @Composable
 private fun GarageCarouselCard(
-    entry: GarageCarouselEntry,
+    item: GarageCarouselItem,
     onClick: () -> Unit
 ) {
     Surface(
@@ -553,13 +496,12 @@ private fun GarageCarouselCard(
                     .background(ObsidianSurface),
                 contentAlignment = Alignment.Center
             ) {
-                CarStudioSilhouette(
-                    bodyStyle = entry.bodyStyle,
-                    primaryColor = entry.primaryColor,
-                    accentColor = entry.accentColor,
+                VehicleArt(
+                    bodyStyle = item.bodyStyle,
+                    paints = item.paints,
                     modifier = Modifier
-                        .fillMaxWidth(0.84f)
-                        .aspectRatio(2.2f)
+                        .fillMaxSize()
+                        .padding(8.dp)
                 )
             }
             Column(
@@ -567,14 +509,14 @@ private fun GarageCarouselCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = entry.spec,
+                    text = item.spec,
                     style = MonoSpecTextStyle,
                     color = OnSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = entry.title,
+                    text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = OnSurface,
                     maxLines = 1,
@@ -589,11 +531,20 @@ private fun GarageCarouselCard(
 private fun BrowseStyleTile(
     label: String,
     bodyStyle: String,
-    primaryColor: Color,
-    accentColor: Color,
+    paints: Map<String, ZonePaint>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val overlayBrush = remember {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.Transparent,
+                0.5f to ObsidianSurface.copy(alpha = 0.45f),
+                1.0f to ObsidianSurface
+            )
+        )
+    }
+
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = SurfaceContainer,
@@ -603,27 +554,17 @@ private fun BrowseStyleTile(
             .clickable(onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CarStudioSilhouette(
+            VehicleArt(
                 bodyStyle = bodyStyle,
-                primaryColor = primaryColor,
-                accentColor = accentColor,
+                paints = paints,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth(0.82f)
-                    .aspectRatio(2.2f)
+                    .fillMaxSize()
+                    .padding(6.dp)
             )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.5f to ObsidianSurface.copy(alpha = 0.45f),
-                                1.0f to ObsidianSurface
-                            )
-                        )
-                    )
+                    .background(overlayBrush)
             )
             Text(
                 text = label,
@@ -638,28 +579,48 @@ private fun BrowseStyleTile(
 }
 
 @Composable
-private fun ExploreTabContent(
-    searchQuery: String,
-    onSearchChange: (String) -> Unit,
-    brands: List<String>,
-    selectedBrand: String,
-    onSelectBrand: (String) -> Unit,
-    selectedStyle: String,
-    onSelectStyle: (String) -> Unit,
-    filteredCars: List<StockVehicle>,
-    bottomPadding: androidx.compose.ui.unit.Dp,
-    onResetFilters: () -> Unit,
+fun ExploreScreen(
+    vehicles: List<StockVehicle>,
+    initialStyle: String = "all",
+    contentPadding: PaddingValues,
     onSelectVehicle: (StockVehicle) -> Unit
 ) {
+    val carVehicles = remember(vehicles) {
+        vehicles.filter { it.vehicleType == "car" }
+    }
+    val brands = remember(carVehicles) {
+        listOf("all") + carVehicles.map { it.make }.distinct()
+    }
+
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedBrand by remember { mutableStateOf("all") }
+    var selectedStyle by remember(initialStyle) { mutableStateOf(initialStyle) }
+
+    val filteredCars = remember(carVehicles, searchQuery, selectedBrand, selectedStyle) {
+        val q = searchQuery.trim().lowercase()
+        carVehicles.filter { car ->
+            val brandOk = selectedBrand == "all" || car.make == selectedBrand
+            val styleOk = selectedStyle == "all" || car.bodyStyle == selectedStyle
+            val queryOk = q.isEmpty() ||
+                car.displayName.lowercase().contains(q) ||
+                car.make.lowercase().contains(q) ||
+                car.model.lowercase().contains(q) ||
+                bodyStyleLabel(car.bodyStyle).lowercase().contains(q)
+            brandOk && styleOk && queryOk
+        }
+    }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianSurface),
         contentPadding = PaddingValues(
-            top = 16.dp,
-            bottom = bottomPadding + 24.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 28.dp,
             start = 20.dp,
             end = 20.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header
         item {
@@ -681,100 +642,121 @@ private fun ExploreTabContent(
             }
         }
 
-        // Monochrome Search Input
+        // Search input + Body-style underline tabs + Brand pills
         item {
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = SurfaceContainer,
-                border = BorderStroke(1.dp, OutlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = SurfaceContainer,
+                    border = BorderStroke(1.dp, OutlineVariant),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = OnSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (searchQuery.isEmpty()) {
-                            Text(
-                                text = "Search cars, brands, styles...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = OnSurfaceMuted
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = OnSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = "Search cars, brands, styles...",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = OnSurfaceMuted
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
+                                cursorBrush = SolidColor(Primary),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        BasicTextField(
-                            value = searchQuery,
-                            onValueChange = onSearchChange,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
-                            cursorBrush = SolidColor(Primary),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    if (searchQuery.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear search",
-                            tint = OnSurfaceVariant,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { onSearchChange("") }
-                        )
+                        if (searchQuery.isNotEmpty()) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                tint = OnSurfaceVariant,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable { searchQuery = "" }
+                            )
+                        }
                     }
                 }
-            }
-        }
 
-        // Brand Filter Chips
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "BRAND",
-                    style = MonoSpecTextStyle,
-                    color = OnSurfaceMuted
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(brands) { brand ->
+                // Body-style underline tabs: All, Hatchback, Sedan, SUV, Coupe
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        (listOf("all" to "All") + CarBodyStyles).forEach { (styleId, label) ->
+                            val active = selectedStyle == styleId
+                            val textColor by animateColorAsState(
+                                targetValue = if (active) OnSurface else OnSurfaceMuted,
+                                animationSpec = tween(120),
+                                label = "style_tab_color"
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .clickable { selectedStyle = styleId }
+                                    .padding(horizontal = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = textColor,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(36.dp)
+                                        .height(2.dp)
+                                        .clip(CircleShape)
+                                        .background(if (active) Primary else Color.Transparent)
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = OutlineVariant)
+                }
+
+                // Brand Ghost Strip: All, Maruti Suzuki, Honda, Hyundai, Toyota
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(brands, key = { it }) { brand ->
                         val active = selectedBrand == brand
-                        FilterChipRect(
-                            label = if (brand == "all") "All" else brand,
-                            active = active,
-                            onClick = { onSelectBrand(brand) }
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (active) SurfaceContainerHigh else Color.Transparent,
+                            border = BorderStroke(1.dp, if (active) Outline else Color.Transparent),
+                            modifier = Modifier.clickable { selectedBrand = brand }
+                        ) {
+                            Text(
+                                text = if (brand == "all") "All" else brand,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (active) OnSurface else OnSurfaceMuted,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Body Style Filter Chips
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "BODY STYLE",
-                    style = MonoSpecTextStyle,
-                    color = OnSurfaceMuted
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("all" to "All") + CarBodyStyles) { (styleId, label) ->
-                        FilterChipRect(
-                            label = label,
-                            active = selectedStyle == styleId,
-                            onClick = { onSelectStyle(styleId) }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Results
+        // 2-Column Vehicle Card Grid
         if (filteredCars.isEmpty()) {
             item {
                 Surface(
@@ -786,7 +768,7 @@ private fun ExploreTabContent(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.dp, horizontal = 20.dp),
+                            .padding(vertical = 40.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -798,7 +780,11 @@ private fun ExploreTabContent(
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = Primary,
-                            modifier = Modifier.clickable(onClick = onResetFilters)
+                            modifier = Modifier.clickable {
+                                searchQuery = ""
+                                selectedBrand = "all"
+                                selectedStyle = "all"
+                            }
                         ) {
                             Text(
                                 text = "Reset filters",
@@ -811,193 +797,335 @@ private fun ExploreTabContent(
                 }
             }
         } else {
-            items(filteredCars, key = { it.id }) { car ->
-                ExploreCarCard(car = car, onClick = { onSelectVehicle(car) })
+            items(filteredCars.chunked(2), key = { pair -> pair.first().id }) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    pair.forEach { car ->
+                        ExploreGridCarCard(
+                            car = car,
+                            onClick = { onSelectVehicle(car) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FilterChipRect(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
+private fun ExploreGridCarCard(
+    car: StockVehicle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = if (active) Primary else SurfaceContainer,
-        border = BorderStroke(1.dp, if (active) Primary else OutlineVariant),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (active) OnPrimary else OnSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+    val spec = "${bodyStyleLabel(car.bodyStyle).uppercase()} · ${car.editableZones.size} ZONES"
+    val spotlightBrush = remember {
+        Brush.radialGradient(
+            colors = listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+            radius = 260f
         )
     }
-}
-
-@Composable
-private fun ExploreCarCard(
-    car: StockVehicle,
-    onClick: () -> Unit
-) {
-    val primaryHex = car.defaultPaints["body_main"]?.hex ?: "#919093"
-    val primaryColor = parseHexColor(primaryHex, OnSurfaceVariant)
-    val accentHex = car.defaultPaints["roof"]?.hex ?: "#171A20"
-    val accentColor = parseHexColor(accentHex, SurfaceContainerHigh)
 
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = SurfaceContainer,
         border = BorderStroke(1.dp, OutlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+        modifier = modifier.clickable(onClick = onClick)
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .aspectRatio(4f / 3f)
                     .background(ObsidianSurface),
                 contentAlignment = Alignment.Center
             ) {
-                CarStudioSilhouette(
-                    bodyStyle = car.bodyStyle,
-                    primaryColor = primaryColor,
-                    accentColor = accentColor,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.76f)
-                        .height(82.dp)
+                        .fillMaxSize()
+                        .background(spotlightBrush)
+                )
+                VehicleArt(
+                    bodyStyle = car.bodyStyle,
+                    paints = car.defaultPaints,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp)
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = car.displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OnSurface
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            car.defaultPaints.values.take(4).forEach { zp ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(parseHexColor(zp.hex, OnSurfaceVariant))
-                                        .border(1.dp, Outline, CircleShape)
-                                )
-                            }
-                        }
-                        Text(
-                            text = "${bodyStyleLabel(car.bodyStyle).uppercase()} · ${car.editableZones.size} ZONES",
-                            style = MonoSpecTextStyle,
-                            color = OnSurfaceVariant
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = SurfaceContainerHigh,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowForward,
-                            contentDescription = "Customize",
-                            tint = OnSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                Text(
+                    text = car.displayName,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = OnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = spec,
+                    fontFamily = JetBrainsMonoFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    color = OnSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CarStudioSilhouette(
-    bodyStyle: String,
-    primaryColor: Color,
-    accentColor: Color,
-    modifier: Modifier = Modifier
+fun ScanTabScreen(
+    vehicles: List<StockVehicle>,
+    myScans: List<ScannedVehicle>,
+    contentPadding: PaddingValues,
+    onLaunchCameraScan: () -> Unit,
+    onOpenScan: (ScannedVehicle) -> Unit
 ) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
+    val carStock = remember(vehicles) { vehicles.filter { it.vehicleType == "car" } }
+    val carScans = remember(myScans) { myScans.filter { it.vehicleType == "car" } }
+    val scanCardBottomFade = remember {
+        Brush.verticalGradient(
+            colors = listOf(Color.Transparent, SurfaceContainer)
+        )
+    }
 
-        val (cabinStartX, cabinTopStartX, cabinTopEndX, cabinTopY, roofLineEndX) = when (bodyStyle) {
-            "suv" -> CabinMetrics(0.24f, 0.34f, 0.78f, 0.14f, 0.85f)
-            "coupe" -> CabinMetrics(0.32f, 0.44f, 0.68f, 0.24f, 0.82f)
-            "hatchback" -> CabinMetrics(0.26f, 0.36f, 0.74f, 0.18f, 0.84f)
-            else -> CabinMetrics(0.28f, 0.40f, 0.70f, 0.20f, 0.82f)
-        }
-
-        val body = Path().apply {
-            moveTo(w * 0.08f, h * 0.74f)
-            lineTo(w * 0.10f, h * 0.50f)
-            lineTo(w * cabinStartX, h * 0.43f)
-            lineTo(w * cabinTopStartX, h * cabinTopY)
-            lineTo(w * cabinTopEndX, h * cabinTopY)
-            lineTo(w * roofLineEndX, h * 0.47f)
-            lineTo(w * 0.93f, h * 0.54f)
-            lineTo(w * 0.92f, h * 0.74f)
-            close()
-        }
-        drawPath(body, color = primaryColor)
-        drawPath(body, color = Color.White.copy(alpha = 0.18f), style = Stroke(width = 2f))
-
-        val glass = Path().apply {
-            moveTo(w * (cabinStartX + 0.03f), h * 0.43f)
-            lineTo(w * (cabinTopStartX + 0.02f), h * (cabinTopY + 0.06f))
-            lineTo(w * (cabinTopEndX - 0.02f), h * (cabinTopY + 0.06f))
-            lineTo(w * (roofLineEndX - 0.04f), h * 0.43f)
-            close()
-        }
-        drawPath(glass, color = accentColor.copy(alpha = 0.88f))
-
-        listOf(0.25f, 0.75f).forEach { cx ->
-            drawCircle(
-                color = ObsidianSurface,
-                radius = h * 0.18f,
-                center = Offset(w * cx, h * 0.74f)
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianSurface),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 28.dp,
+            start = 20.dp,
+            end = 20.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text(
+                text = "Scan 360°",
+                style = MaterialTheme.typography.headlineLarge,
+                color = OnSurface
             )
-            drawCircle(
-                color = OnSurfaceVariant,
-                radius = h * 0.11f,
-                center = Offset(w * cx, h * 0.74f),
-                style = Stroke(width = 3.5f)
+        }
+
+        item {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = SurfaceContainer,
+                border = BorderStroke(1.dp, OutlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = SurfaceContainerHigh,
+                        border = BorderStroke(1.dp, OutlineVariant),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.ViewInAr,
+                                contentDescription = null,
+                                tint = OnSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Capture your car in 360°",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnSurface
+                    )
+
+                    Text(
+                        text = "Walk around your vehicle with the live camera HUD to capture a 360° scan, or open a completed car scan below.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant
+                    )
+
+                    Button(
+                        onClick = onLaunchCameraScan,
+                        shape = RoundedCornerShape(6.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Primary,
+                            contentColor = OnAccent
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoCamera,
+                            contentDescription = null,
+                            tint = OnAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Start 360° Camera Scan",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnAccent
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "CAR SCANS · ${carScans.size}",
+                style = MonoSpecTextStyle,
+                color = OnSurfaceMuted
             )
+        }
+
+        items(carScans, key = { it.id }) { scan ->
+            val matched = carStock.find {
+                it.modelTag == scan.modelTag || it.bodyStyle == scan.bodyStyle
+            }
+            val paints = matched?.defaultPaints ?: mapOf(
+                "body_main" to ZonePaint(hex = "#919093", finish = "metallic")
+            )
+            val (dotColor, statusText) = when {
+                scan.status == "processing" -> StatusWarn to "RECONSTRUCTING ${scan.progressPercent ?: 0}%"
+                scan.status == "failed" -> StatusError to "FAILED"
+                scan.qualityTier == "tier_3_partial" -> StatusWarn to "PARTIAL SCAN"
+                else -> StatusReady to "CLEAN SCAN"
+            }
+
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = SurfaceContainer,
+                border = BorderStroke(1.dp, OutlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (scan.status == "completed") {
+                            Modifier.clickable { onOpenScan(scan) }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .background(ObsidianSurface)
+                    ) {
+                        VehicleArt(
+                            bodyStyle = scan.bodyStyle,
+                            paints = paints,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .fillMaxWidth(0.84f)
+                                .aspectRatio(2.2f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .background(scanCardBottomFade)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = ObsidianSurface.copy(alpha = 0.9f),
+                            border = BorderStroke(1.dp, OutlineVariant),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColor)
+                                )
+                                Text(
+                                    text = statusText,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    color = OnSurface
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = scan.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${scan.detectedMake.uppercase()} ${scan.detectedModel.uppercase()} · ${(scan.confidence * 100).roundToInt()}% MATCH",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.sp,
+                                color = OnSurfaceVariant
+                            )
+                        }
+
+                        if (scan.status == "completed") {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = SurfaceContainerHigh,
+                                border = BorderStroke(1.dp, OutlineVariant)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Open",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = OnSurface
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        tint = OnSurface,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
-
-private data class CabinMetrics(
-    val cabinStartX: Float,
-    val cabinTopStartX: Float,
-    val cabinTopEndX: Float,
-    val cabinTopY: Float,
-    val roofLineEndX: Float
-)

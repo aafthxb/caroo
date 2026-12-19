@@ -3,31 +3,40 @@ package com.caroo.vehiclestudio.ui.navigation
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Garage
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,10 +54,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.caroo.vehiclestudio.data.repository.StudioRepository
 import com.caroo.vehiclestudio.ui.screens.auth.AuthScreen
@@ -56,20 +71,29 @@ import com.caroo.vehiclestudio.ui.screens.customizer.CustomizerWebViewScreen
 import com.caroo.vehiclestudio.ui.screens.garage.GarageScreen
 import com.caroo.vehiclestudio.ui.screens.garage.GarageTab
 import com.caroo.vehiclestudio.ui.screens.profile.ProfileSettingsSheet
-import com.caroo.vehiclestudio.ui.screens.showroom.ShowroomScreen
+import com.caroo.vehiclestudio.ui.screens.showroom.ExploreScreen
+import com.caroo.vehiclestudio.ui.screens.showroom.HomeScreen
+import com.caroo.vehiclestudio.ui.screens.showroom.ScanTabScreen
 import com.caroo.vehiclestudio.ui.screens.updater.ForcedUpdateModal
 import com.caroo.vehiclestudio.ui.screens.updater.UpdateViewModel
-import com.caroo.vehiclestudio.ui.theme.AccentPrimary
-import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.SurfaceCard
-import com.caroo.vehiclestudio.ui.theme.TextMuted
-import com.caroo.vehiclestudio.ui.theme.TextPrimary
+import com.caroo.vehiclestudio.ui.theme.OnAccent
+import com.caroo.vehiclestudio.ui.theme.OnSurface
+import com.caroo.vehiclestudio.ui.theme.OnSurfaceMuted
+import com.caroo.vehiclestudio.ui.theme.Outline
+import com.caroo.vehiclestudio.ui.theme.OutlineVariant
+import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.SpaceGroteskFamily
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainer
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
 
 private sealed interface AppDestination {
     data object Auth : AppDestination
-    data class Home(val tab: HomeTab = HomeTab.SHOWROOM, val garageTab: GarageTab = GarageTab.SAVED_BUILDS) : AppDestination
+    data class Home(
+        val tab: HomeTab = HomeTab.HOME,
+        val garageTab: GarageTab = GarageTab.SAVED_BUILDS,
+        val exploreStyle: String = "all"
+    ) : AppDestination
     data object Capture : AppDestination
     data class Customizer(
         val vehicleId: String,
@@ -78,7 +102,21 @@ private sealed interface AppDestination {
     ) : AppDestination
 }
 
-private enum class HomeTab { SHOWROOM, GARAGE }
+private enum class HomeTab(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Rounded.Home),
+    EXPLORE("Explore", Icons.Rounded.Explore),
+    SCAN("Scan", Icons.Rounded.ViewInAr),
+    GARAGE("Garage", Icons.Rounded.DirectionsCar)
+}
+
+private fun getInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        parts.isEmpty() -> "C"
+        parts.size == 1 -> parts[0].take(1).uppercase()
+        else -> "${parts.first().first()}${parts.last().first()}".uppercase()
+    }
+}
 
 @Composable
 fun CarooApp(
@@ -124,7 +162,7 @@ fun CarooApp(
                     AuthScreen(
                         onAuthenticated = { email, displayName ->
                             repository.signInMock(email, displayName)
-                            val next = AppDestination.Home(HomeTab.SHOWROOM)
+                            val next = AppDestination.Home(HomeTab.HOME)
                             lastHome = next
                             destination = next
                         }
@@ -163,6 +201,14 @@ fun CarooApp(
                 }
 
                 is AppDestination.Home -> {
+                    val userInitials = remember(user.displayName) { getInitials(user.displayName) }
+
+                    BackHandler(enabled = dest.tab != HomeTab.HOME && !showProfileSheet) {
+                        val homeDest = AppDestination.Home(HomeTab.HOME)
+                        lastHome = homeDest
+                        destination = homeDest
+                    }
+
                     Scaffold(
                         containerColor = CanvasBg,
                         topBar = {
@@ -171,107 +217,207 @@ fun CarooApp(
                                     .fillMaxWidth()
                                     .background(CanvasBg)
                                     .statusBarsPadding()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(
-                                        text = "Caroo Studio",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = if (dest.tab == HomeTab.SHOWROOM) "DARK STUDIO HUD" else "GARAGE & SCANS",
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 9.sp,
-                                        color = AccentPrimary
-                                    )
-                                }
-
-                                // Top-right Profile Avatar
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(SurfaceCard)
-                                        .clickable { showProfileSheet = true },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = SurfaceCard,
-                                        border = BorderStroke(1.dp, BorderSubtle),
-                                        modifier = Modifier.fillMaxSize()
+                                Text(
+                                    text = "CAROO",
+                                    fontFamily = SpaceGroteskFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp,
+                                    letterSpacing = 1.8.sp,
+                                    color = OnSurface,
+                                    modifier = Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = user.displayName.take(1).uppercase(),
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = AccentPrimary,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
+                                        val homeDest = AppDestination.Home(HomeTab.HOME)
+                                        lastHome = homeDest
+                                        destination = homeDest
+                                        showProfileSheet = false
+                                    }
+                                )
+
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (showProfileSheet) Primary else SurfaceContainer,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (showProfileSheet) Primary else OutlineVariant
+                                    ),
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { showProfileSheet = !showProfileSheet }
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = userInitials,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (showProfileSheet) OnAccent else OnSurface
+                                        )
                                     }
                                 }
                             }
                         },
                         bottomBar = {
-                            ThreeSlotBottomBar(
+                            FourSlotSlidingBottomBar(
                                 activeTab = dest.tab,
                                 onSelectTab = { tab ->
-                                    val next = AppDestination.Home(tab)
+                                    val next = AppDestination.Home(tab = tab)
                                     lastHome = next
                                     destination = next
-                                },
-                                onLaunchScan = { destination = AppDestination.Capture }
+                                }
                             )
                         }
                     ) { innerPadding ->
-                        if (dest.tab == HomeTab.SHOWROOM) {
-                            ShowroomScreen(
-                                vehicles = stockVehicles,
-                                contentPadding = innerPadding,
-                                onSelectVehicle = { vehicle ->
-                                    destination = AppDestination.Customizer(
-                                        vehicleId = vehicle.id,
-                                        sourceType = "stock"
+                        AnimatedContent(
+                            targetState = dest.tab,
+                            transitionSpec = {
+                                fadeIn(tween(120)) togetherWith fadeOut(tween(90))
+                            },
+                            label = "home_tab_transition"
+                        ) { tab ->
+                            when (tab) {
+                                HomeTab.HOME -> {
+                                    HomeScreen(
+                                        vehicles = stockVehicles,
+                                        savedBuilds = savedBuilds,
+                                        myScans = myScans,
+                                        contentPadding = innerPadding,
+                                        onContinueBuild = { build ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = build.vehicleId,
+                                                sourceType = build.sourceType,
+                                                buildId = build.id
+                                            )
+                                        },
+                                        onSelectVehicle = { vehicle ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = vehicle.id,
+                                                sourceType = "stock"
+                                            )
+                                        },
+                                        onOpenScanTab = {
+                                            val next = AppDestination.Home(HomeTab.SCAN)
+                                            lastHome = next
+                                            destination = next
+                                        },
+                                        onSelectStyle = { styleId ->
+                                            val next = AppDestination.Home(
+                                                tab = HomeTab.EXPLORE,
+                                                exploreStyle = styleId
+                                            )
+                                            lastHome = next
+                                            destination = next
+                                        }
                                     )
                                 }
-                            )
-                        } else {
-                            GarageScreen(
-                                savedBuilds = savedBuilds,
-                                myScans = myScans,
-                                initialTab = dest.garageTab,
-                                contentPadding = innerPadding,
-                                onOpenBuild = { build ->
-                                    destination = AppDestination.Customizer(
-                                        vehicleId = build.vehicleId,
-                                        sourceType = build.sourceType,
-                                        buildId = build.id
-                                    )
-                                },
-                                onOpenScan = { scan ->
-                                    destination = AppDestination.Customizer(
-                                        vehicleId = scan.id,
-                                        sourceType = "scan"
-                                    )
-                                },
-                                onOpenFallbackStock = { stockId ->
-                                    destination = AppDestination.Customizer(
-                                        vehicleId = stockId,
-                                        sourceType = "stock"
+
+                                HomeTab.EXPLORE -> {
+                                    ExploreScreen(
+                                        vehicles = stockVehicles,
+                                        initialStyle = dest.exploreStyle,
+                                        contentPadding = innerPadding,
+                                        onSelectVehicle = { vehicle ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = vehicle.id,
+                                                sourceType = "stock"
+                                            )
+                                        }
                                     )
                                 }
-                            )
+
+                                HomeTab.SCAN -> {
+                                    ScanTabScreen(
+                                        vehicles = stockVehicles,
+                                        myScans = myScans,
+                                        contentPadding = innerPadding,
+                                        onLaunchCameraScan = { destination = AppDestination.Capture },
+                                        onOpenScan = { scan ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = scan.id,
+                                                sourceType = "scan"
+                                            )
+                                        }
+                                    )
+                                }
+
+                                HomeTab.GARAGE -> {
+                                    GarageScreen(
+                                        savedBuilds = savedBuilds,
+                                        myScans = myScans,
+                                        initialTab = dest.garageTab,
+                                        contentPadding = innerPadding,
+                                        onOpenBuild = { build ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = build.vehicleId,
+                                                sourceType = build.sourceType,
+                                                buildId = build.id
+                                            )
+                                        },
+                                        onOpenScan = { scan ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = scan.id,
+                                                sourceType = "scan"
+                                            )
+                                        },
+                                        onOpenFallbackStock = { stockId ->
+                                            destination = AppDestination.Customizer(
+                                                vehicleId = stockId,
+                                                sourceType = "stock"
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
                     if (showProfileSheet) {
+                        val usedGarageSlots = remember(savedBuilds, myScans) {
+                            val coveredScanIds = savedBuilds
+                                .filter { it.sourceType == "scan" }
+                                .map { it.vehicleId }
+                                .toSet()
+                            savedBuilds.size + myScans.count {
+                                it.status == "completed" && it.id !in coveredScanIds
+                            }
+                        }
+
                         ProfileSettingsSheet(
                             user = user,
                             customizerBaseUrl = customizerBaseUrl,
+                            previousTabLabel = dest.tab.label,
+                            savedBuildsCount = savedBuilds.size,
+                            myScansCount = myScans.size,
+                            usedGarageSlots = usedGarageSlots,
+                            onOpenGarageBuilds = {
+                                showProfileSheet = false
+                                val next = AppDestination.Home(
+                                    tab = HomeTab.GARAGE,
+                                    garageTab = GarageTab.SAVED_BUILDS
+                                )
+                                lastHome = next
+                                destination = next
+                            },
+                            onOpenGarageScans = {
+                                showProfileSheet = false
+                                val next = AppDestination.Home(
+                                    tab = HomeTab.GARAGE,
+                                    garageTab = GarageTab.MY_SCANS
+                                )
+                                lastHome = next
+                                destination = next
+                            },
+                            onCheckForUpdates = {
+                                showProfileSheet = false
+                                updateViewModel.checkForUpdatesManual { message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             onSaveBaseUrl = {
                                 if (hasPendingUpdate) {
                                     updateViewModel.triggerPendingUpdateModal()
@@ -329,110 +475,114 @@ fun CarooApp(
 }
 
 @Composable
-private fun ThreeSlotBottomBar(
+private fun FourSlotSlidingBottomBar(
     activeTab: HomeTab,
-    onSelectTab: (HomeTab) -> Unit,
-    onLaunchScan: () -> Unit
+    onSelectTab: (HomeTab) -> Unit
 ) {
-    Box(
+    val tabs = HomeTab.entries
+    val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
+    val density = LocalDensity.current
+
+    val circleSize = 44.dp
+    val circleTopY = (-16).dp
+    val iconTopPadding = 12.dp
+    val iconBoxSize = 24.dp
+
+    val circleSizePx = with(density) { circleSize.toPx() }
+    val circleTopYPx = with(density) { circleTopY.toPx() }
+    val circleCenterYPx = circleTopYPx + circleSizePx / 2f
+    val iconUnshiftedCenterYPx = with(density) { (iconTopPadding + iconBoxSize / 2f).toPx() }
+    val iconLiftPx = circleCenterYPx - iconUnshiftedCenterYPx
+
+    var barWidthPx by remember { mutableIntStateOf(0) }
+    val animatedIndex by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(
+            stiffness = 420f,
+            dampingRatio = 0.78f
+        ),
+        label = "nav_indicator_index"
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.BottomCenter
+            .background(SurfaceContainerLow.copy(alpha = 0.96f))
+            .navigationBarsPadding()
     ) {
-        Surface(
-            color = SurfaceCard,
-            border = BorderStroke(1.dp, BorderSubtle),
+        HorizontalDivider(thickness = 1.dp, color = OutlineVariant)
+
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp)
+                .height(64.dp)
+                .padding(horizontal = 20.dp)
+                .onSizeChanged { barWidthPx = it.width }
         ) {
+            // Sliding elevated white active circle
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        val tabWidthPx = if (barWidthPx > 0) {
+                            barWidthPx.toFloat() / tabs.size
+                        } else {
+                            0f
+                        }
+                        alpha = if (barWidthPx > 0) 1f else 0f
+                        translationX = tabWidthPx * animatedIndex + (tabWidthPx - circleSizePx) / 2f
+                        translationY = circleTopYPx
+                    }
+                    .size(circleSize)
+                    .clip(CircleShape)
+                    .background(Primary)
+                    .border(4.dp, CanvasBg, CircleShape)
+            )
+
             Row(
                 modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                BottomTabSlot(
-                    label = "Showroom",
-                    icon = Icons.Rounded.DirectionsCar,
-                    selected = activeTab == HomeTab.SHOWROOM,
-                    onClick = { onSelectTab(HomeTab.SHOWROOM) },
-                    modifier = Modifier.weight(1f)
-                )
+                tabs.forEachIndexed { index, tab ->
+                    val selected = tab == activeTab
 
-                // Spacer reserved for elevated center Scan 360° FAB
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(top = 26.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Scan 360°",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = AccentPrimary
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelectTab(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Top
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = iconTopPadding)
+                                .size(iconBoxSize)
+                                .graphicsLayer {
+                                    val progress = (1f - abs(animatedIndex - index)).coerceIn(0f, 1f)
+                                    translationY = iconLiftPx * progress
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = if (selected) OnAccent else OnSurfaceMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) OnSurface else OnSurfaceMuted
+                        )
+                    }
                 }
-
-                BottomTabSlot(
-                    label = "My Garage",
-                    icon = Icons.Rounded.Garage,
-                    selected = activeTab == HomeTab.GARAGE,
-                    onClick = { onSelectTab(HomeTab.GARAGE) },
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
-
-        // Elevated Center Scan 360° FAB
-        FloatingActionButton(
-            onClick = onLaunchScan,
-            shape = CircleShape,
-            containerColor = AccentPrimary,
-            contentColor = TextPrimary,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp),
-            modifier = Modifier
-                .offset(y = (-24).dp)
-                .size(58.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CameraAlt,
-                contentDescription = "Scan 360°",
-                modifier = Modifier.size(26.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomTabSlot(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (selected) AccentPrimary else TextMuted,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) TextPrimary else TextMuted
-        )
     }
 }

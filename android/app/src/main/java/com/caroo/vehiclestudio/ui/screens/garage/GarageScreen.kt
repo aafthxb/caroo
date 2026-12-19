@@ -62,6 +62,7 @@ import com.caroo.vehiclestudio.ui.theme.AccentPrimary
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.StatusError
 import com.caroo.vehiclestudio.ui.theme.StatusReady
 import com.caroo.vehiclestudio.ui.theme.StatusWarn
@@ -141,7 +142,7 @@ fun GarageScreen(
                             text = label,
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 13.sp,
-                            color = if (selected) TextPrimary else TextMuted
+                            color = if (selected) OnAccent else TextMuted
                         )
                     }
                 }
@@ -475,7 +476,10 @@ private fun ScanStateCard(
                         Button(
                             onClick = onOpenFallback,
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentPrimary,
+                                contentColor = OnAccent
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(42.dp)
@@ -483,13 +487,15 @@ private fun ScanStateCard(
                             Icon(
                                 Icons.Rounded.Build,
                                 contentDescription = null,
+                                tint = OnAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Customize Matching Stock Model",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                color = OnAccent
                             )
                         }
                     }
