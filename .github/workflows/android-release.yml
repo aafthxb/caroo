@@ -1,0 +1,57 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Configure release signing
+        env:
+          CAROO_KEYSTORE_BASE64: ${{ secrets.CAROO_KEYSTORE_BASE64 }}
+          CAROO_STORE_PASSWORD: ${{ secrets.CAROO_STORE_PASSWORD }}
+          CAROO_KEY_ALIAS: ${{ secrets.CAROO_KEY_ALIAS }}
+          CAROO_KEY_PASSWORD: ${{ secrets.CAROO_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$CAROO_KEYSTORE_BASE64" | base64 --decode > caroo-release.jks
+          cat <<EOF > keystore.properties
+          storeFile=caroo-release.jks
+          storePassword=$CAROO_STORE_PASSWORD
+          keyAlias=$CAROO_KEY_ALIAS
+          keyPassword=$CAROO_KEY_PASSWORD
+          EOF
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/release/app-release.apk
+          generate_release_notes: true
