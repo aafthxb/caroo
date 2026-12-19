@@ -58,18 +58,20 @@ object GitHubReleaseChecker {
         .build()
 
     fun mockPreviewRelease(): ReleaseUpdateInfo = ReleaseUpdateInfo(
-        versionName = "0.2.0",
+        versionName = "0.12",
         versionCode = BuildConfig.VERSION_CODE + 1,
-        title = "Dark Studio HUD v0.2.0",
-        releaseNotes = buildString {
-            appendLine("• Improved 360° scan alignment & lighting checks")
-            appendLine("• Refined WebView safe-area insets & zero-flash skeleton")
-            appendLine("• Updated GitHub APK in-app download engine")
-            append("• General stability and performance fixes")
-        },
-        apkDownloadUrl = "mock://preview/caroo-studio-0.2.0.apk",
-        apkFileName = "caroo-studio-0.2.0.apk",
-        apkSizeBytes = 28L * 1024L * 1024L,
+        title = "Dark Studio HUD v0.12",
+        releaseNotes = cleanReleaseNotes(
+            buildString {
+                appendLine("- **Improved** 360° scan alignment & lighting checks")
+                appendLine("- Refined WebView safe-area insets & zero-flash skeleton")
+                appendLine("- Updated GitHub APK in-app download engine")
+                append("- General stability and performance fixes")
+            }
+        ),
+        apkDownloadUrl = "mock://preview/Caroo-v0.12.apk",
+        apkFileName = "Caroo-v0.12.apk",
+        apkSizeBytes = 47_200_000L,
         isSimulatedPreview = true
     )
 
@@ -115,17 +117,21 @@ object GitHubReleaseChecker {
                     "Latest stable release contains no .apk asset"
                 )
 
+                val installedVersionName = normalizeVersion(currentVersionName)
                 val remoteVersionName = normalizeVersion(release.tagName)
                 val remoteVersionCode = parseVersionCode(remoteVersionName, currentVersionCode)
 
-                if (isNewerVersion(remoteVersionName, currentVersionName) || remoteVersionCode > currentVersionCode) {
+                if (isNewerVersion(remoteVersionName, installedVersionName)) {
+                    val cleanedTitle = release.name
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let(::cleanReleaseNotes)
+                        ?: "Version $remoteVersionName"
                     UpdateCheckResult.UpdateRequired(
                         ReleaseUpdateInfo(
                             versionName = remoteVersionName,
                             versionCode = remoteVersionCode,
-                            title = release.name?.takeIf { it.isNotBlank() } ?: "Version $remoteVersionName",
-                            releaseNotes = release.body?.takeIf { it.isNotBlank() }
-                                ?: "Performance improvements and bug fixes.",
+                            title = cleanedTitle,
+                            releaseNotes = cleanReleaseNotes(release.body),
                             apkDownloadUrl = apkAsset.browserDownloadUrl,
                             apkFileName = apkAsset.name,
                             apkSizeBytes = apkAsset.size,
@@ -142,23 +148,69 @@ object GitHubReleaseChecker {
     }
 
     internal fun normalizeVersion(tag: String): String {
-        return tag.trim().removePrefix("v").removePrefix("V")
+        return tag.trim().trimStart { it == 'v' || it == 'V' }.trim()
     }
 
-    internal fun isNewerVersion(remote: String, current: String): Boolean {
-        val rParts = normalizeVersion(remote).split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-        val cParts = normalizeVersion(current).split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-        val maxLen = maxOf(rParts.size, cParts.size)
+    internal fun parseSemanticVersion(version: String): List<Int> {
+        val core = normalizeVersion(version)
+            .substringBefore('-')
+            .substringBefore('+')
+        val parts = core.split(".")
+            .map { segment -> segment.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        return List(maxOf(3, parts.size)) { index -> parts.getOrElse(index) { 0 } }
+    }
+
+    internal fun compareVersions(remote: String, installed: String): Int {
+        val rParts = parseSemanticVersion(remote)
+        val iParts = parseSemanticVersion(installed)
+        val maxLen = maxOf(rParts.size, iParts.size)
         for (i in 0 until maxLen) {
-            val r = rParts.getOrElse(i) { 0 }
-            val c = cParts.getOrElse(i) { 0 }
-            if (r != c) return r > c
+            val cmp = rParts.getOrElse(i) { 0 }.compareTo(iParts.getOrElse(i) { 0 })
+            if (cmp != 0) return cmp
         }
-        return false
+        return 0
+    }
+
+    internal fun isNewerVersion(remote: String, installed: String): Boolean {
+        return compareVersions(remote, installed) > 0
+    }
+
+    internal fun cleanReleaseNotes(raw: String?): String {
+        if (raw.isNullOrBlank()) return "Performance improvements and bug fixes."
+        val linkRegex = Regex("""\[([^\]\n]+)\]\([^)\n]+\)""")
+        val headingRegex = Regex("""^#{1,6}\s+""")
+        val blockquoteRegex = Regex("""^>\s?""")
+        val bulletRegex = Regex("""^[-*+]\s+""")
+        val italicRegex = Regex("""\*([^*\n]+)\*""")
+        val multiBlankRegex = Regex("""\n{3,}""")
+
+        val cleaned = raw
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .lineSequence()
+            .map { line ->
+                line.trimStart()
+                    .replace(linkRegex, "$1")
+                    .replace(headingRegex, "")
+                    .replace(blockquoteRegex, "")
+                    .replace(bulletRegex, "• ")
+                    .replace("**", "")
+                    .replace("__", "")
+                    .replace("~~", "")
+                    .replace("`", "")
+                    .replace(italicRegex, "$1")
+                    .replace("*", "")
+                    .trimEnd()
+            }
+            .joinToString("\n")
+            .replace(multiBlankRegex, "\n\n")
+            .trim()
+
+        return cleaned.ifBlank { "Performance improvements and bug fixes." }
     }
 
     private fun parseVersionCode(versionName: String, fallbackCurrent: Int): Int {
-        val parts = normalizeVersion(versionName).split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val parts = parseSemanticVersion(versionName)
         val major = parts.getOrElse(0) { 0 }
         val minor = parts.getOrElse(1) { 0 }
         val patch = parts.getOrElse(2) { 0 }

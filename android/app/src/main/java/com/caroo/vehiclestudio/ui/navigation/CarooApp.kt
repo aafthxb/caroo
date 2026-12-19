@@ -1,9 +1,13 @@
 package com.caroo.vehiclestudio.ui.navigation
 
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,8 +57,7 @@ import com.caroo.vehiclestudio.ui.screens.garage.GarageScreen
 import com.caroo.vehiclestudio.ui.screens.garage.GarageTab
 import com.caroo.vehiclestudio.ui.screens.profile.ProfileSettingsSheet
 import com.caroo.vehiclestudio.ui.screens.showroom.ShowroomScreen
-import com.caroo.vehiclestudio.ui.screens.updater.UpdateCheckingSplash
-import com.caroo.vehiclestudio.ui.screens.updater.UpdateGateScreen
+import com.caroo.vehiclestudio.ui.screens.updater.ForcedUpdateModal
 import com.caroo.vehiclestudio.ui.screens.updater.UpdateViewModel
 import com.caroo.vehiclestudio.ui.theme.AccentPrimary
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
@@ -80,23 +86,8 @@ fun CarooApp(
     updateViewModel: UpdateViewModel = viewModel()
 ) {
     val updaterState by updateViewModel.uiState.collectAsState()
-
-    // Mandatory Update Gate runs BEFORE entering Auth/Home
-    when {
-        updaterState.isChecking -> {
-            UpdateCheckingSplash()
-            return
-        }
-        updaterState.isBlocked && updaterState.releaseInfo != null -> {
-            UpdateGateScreen(
-                uiState = updaterState,
-                onStartDownload = updateViewModel::startDownload,
-                onRetryInstall = updateViewModel::retryInstall,
-                onExitPreview = updateViewModel::dismissManualPreview
-            )
-            return
-        }
-    }
+    val hasPendingUpdate = updaterState.pendingUpdate != null && !updaterState.isUpdateModalVisible
+    val isUpdateModalVisible = updaterState.isUpdateModalVisible && updaterState.pendingUpdate != null
 
     val stockVehicles by repository.stockVehicles.collectAsState()
     val savedBuilds by repository.savedBuilds.collectAsState()
@@ -110,165 +101,229 @@ fun CarooApp(
     var lastHome by remember { mutableStateOf(AppDestination.Home()) }
     var showProfileSheet by remember { mutableStateOf(false) }
 
-    when (val dest = destination) {
-        is AppDestination.Auth -> {
-            AuthScreen(
-                onAuthenticated = { email, displayName ->
-                    repository.signInMock(email, displayName)
-                    val next = AppDestination.Home(HomeTab.SHOWROOM)
-                    lastHome = next
-                    destination = next
-                }
-            )
+    LaunchedEffect(isUpdateModalVisible) {
+        if (isUpdateModalVisible) {
+            showProfileSheet = false
         }
+    }
 
-        is AppDestination.Capture -> {
-            CaptureHudScreen(
-                onClose = { destination = lastHome },
-                onSubmitScan = { vehicleType, make, model, bodyStyle, confidence ->
-                    repository.addProcessingScan(vehicleType, make, model, bodyStyle, confidence)
-                    val garageDest = AppDestination.Home(HomeTab.GARAGE, GarageTab.MY_SCANS)
-                    lastHome = garageDest
-                    destination = garageDest
-                }
-            )
-        }
-
-        is AppDestination.Customizer -> {
-            CustomizerWebViewScreen(
-                baseUrl = customizerBaseUrl,
-                vehicleId = dest.vehicleId,
-                sourceType = dest.sourceType,
-                buildId = dest.buildId,
-                authToken = authToken,
-                userId = user.id,
-                onBuildSaved = { json -> repository.upsertSavedBuildFromJson(json) },
-                onAuthExpired = { destination = AppDestination.Auth },
-                onCheckForUpdates = {
-                    updateViewModel.checkForUpdatesManual { message ->
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isUpdateModalVisible && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        Modifier.blur(12.dp)
+                    } else {
+                        Modifier
                     }
-                },
-                onExit = { destination = lastHome }
-            )
-        }
-
-        is AppDestination.Home -> {
-            Scaffold(
-                containerColor = CanvasBg,
-                topBar = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(CanvasBg)
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Caroo Studio",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = if (dest.tab == HomeTab.SHOWROOM) "DARK STUDIO HUD" else "GARAGE & SCANS",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 9.sp,
-                                color = AccentPrimary
-                            )
-                        }
-
-                        // Top-right Profile Avatar
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(SurfaceCard)
-                                .clickable { showProfileSheet = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = SurfaceCard,
-                                border = BorderStroke(1.dp, BorderSubtle),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = user.displayName.take(1).uppercase(),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = AccentPrimary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                bottomBar = {
-                    ThreeSlotBottomBar(
-                        activeTab = dest.tab,
-                        onSelectTab = { tab ->
-                            val next = AppDestination.Home(tab)
+                )
+        ) {
+            when (val dest = destination) {
+                is AppDestination.Auth -> {
+                    AuthScreen(
+                        onAuthenticated = { email, displayName ->
+                            repository.signInMock(email, displayName)
+                            val next = AppDestination.Home(HomeTab.SHOWROOM)
                             lastHome = next
                             destination = next
-                        },
-                        onLaunchScan = { destination = AppDestination.Capture }
-                    )
-                }
-            ) { innerPadding ->
-                if (dest.tab == HomeTab.SHOWROOM) {
-                    ShowroomScreen(
-                        vehicles = stockVehicles,
-                        contentPadding = innerPadding,
-                        onSelectVehicle = { vehicle ->
-                            destination = AppDestination.Customizer(
-                                vehicleId = vehicle.id,
-                                sourceType = "stock"
-                            )
-                        }
-                    )
-                } else {
-                    GarageScreen(
-                        savedBuilds = savedBuilds,
-                        myScans = myScans,
-                        initialTab = dest.garageTab,
-                        contentPadding = innerPadding,
-                        onOpenBuild = { build ->
-                            destination = AppDestination.Customizer(
-                                vehicleId = build.vehicleId,
-                                sourceType = build.sourceType,
-                                buildId = build.id
-                            )
-                        },
-                        onOpenScan = { scan ->
-                            destination = AppDestination.Customizer(
-                                vehicleId = scan.id,
-                                sourceType = "scan"
-                            )
-                        },
-                        onOpenFallbackStock = { stockId ->
-                            destination = AppDestination.Customizer(
-                                vehicleId = stockId,
-                                sourceType = "stock"
-                            )
                         }
                     )
                 }
-            }
 
-            if (showProfileSheet) {
-                ProfileSettingsSheet(
-                    user = user,
-                    customizerBaseUrl = customizerBaseUrl,
-                    onSaveBaseUrl = { repository.updateCustomizerBaseUrl(it) },
-                    onPreviewUpdateGate = { updateViewModel.openUpdateGatePreview() },
-                    onSignOut = { destination = AppDestination.Auth },
-                    onDismiss = { showProfileSheet = false }
-                )
+                is AppDestination.Capture -> {
+                    CaptureHudScreen(
+                        onClose = { destination = lastHome },
+                        onSubmitScan = { vehicleType, make, model, bodyStyle, confidence ->
+                            repository.addProcessingScan(vehicleType, make, model, bodyStyle, confidence)
+                            val garageDest = AppDestination.Home(HomeTab.GARAGE, GarageTab.MY_SCANS)
+                            lastHome = garageDest
+                            destination = garageDest
+                        }
+                    )
+                }
+
+                is AppDestination.Customizer -> {
+                    CustomizerWebViewScreen(
+                        baseUrl = customizerBaseUrl,
+                        vehicleId = dest.vehicleId,
+                        sourceType = dest.sourceType,
+                        buildId = dest.buildId,
+                        authToken = authToken,
+                        userId = user.id,
+                        onBuildSaved = { json -> repository.upsertSavedBuildFromJson(json) },
+                        onAuthExpired = { destination = AppDestination.Auth },
+                        onCheckForUpdates = {
+                            updateViewModel.checkForUpdatesManual { message ->
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onExit = { destination = lastHome }
+                    )
+                }
+
+                is AppDestination.Home -> {
+                    Scaffold(
+                        containerColor = CanvasBg,
+                        topBar = {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(CanvasBg)
+                                    .statusBarsPadding()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Caroo Studio",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = if (dest.tab == HomeTab.SHOWROOM) "DARK STUDIO HUD" else "GARAGE & SCANS",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 9.sp,
+                                        color = AccentPrimary
+                                    )
+                                }
+
+                                // Top-right Profile Avatar
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(SurfaceCard)
+                                        .clickable { showProfileSheet = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = SurfaceCard,
+                                        border = BorderStroke(1.dp, BorderSubtle),
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = user.displayName.take(1).uppercase(),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = AccentPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        bottomBar = {
+                            ThreeSlotBottomBar(
+                                activeTab = dest.tab,
+                                onSelectTab = { tab ->
+                                    val next = AppDestination.Home(tab)
+                                    lastHome = next
+                                    destination = next
+                                },
+                                onLaunchScan = { destination = AppDestination.Capture }
+                            )
+                        }
+                    ) { innerPadding ->
+                        if (dest.tab == HomeTab.SHOWROOM) {
+                            ShowroomScreen(
+                                vehicles = stockVehicles,
+                                contentPadding = innerPadding,
+                                onSelectVehicle = { vehicle ->
+                                    destination = AppDestination.Customizer(
+                                        vehicleId = vehicle.id,
+                                        sourceType = "stock"
+                                    )
+                                }
+                            )
+                        } else {
+                            GarageScreen(
+                                savedBuilds = savedBuilds,
+                                myScans = myScans,
+                                initialTab = dest.garageTab,
+                                contentPadding = innerPadding,
+                                onOpenBuild = { build ->
+                                    destination = AppDestination.Customizer(
+                                        vehicleId = build.vehicleId,
+                                        sourceType = build.sourceType,
+                                        buildId = build.id
+                                    )
+                                },
+                                onOpenScan = { scan ->
+                                    destination = AppDestination.Customizer(
+                                        vehicleId = scan.id,
+                                        sourceType = "scan"
+                                    )
+                                },
+                                onOpenFallbackStock = { stockId ->
+                                    destination = AppDestination.Customizer(
+                                        vehicleId = stockId,
+                                        sourceType = "stock"
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    if (showProfileSheet) {
+                        ProfileSettingsSheet(
+                            user = user,
+                            customizerBaseUrl = customizerBaseUrl,
+                            onSaveBaseUrl = {
+                                if (hasPendingUpdate) {
+                                    updateViewModel.triggerPendingUpdateModal()
+                                } else {
+                                    repository.updateCustomizerBaseUrl(it)
+                                }
+                            },
+                            onPreviewUpdateGate = { updateViewModel.openUpdateGatePreview() },
+                            onSignOut = {
+                                if (hasPendingUpdate) {
+                                    updateViewModel.triggerPendingUpdateModal()
+                                } else {
+                                    destination = AppDestination.Auth
+                                }
+                            },
+                            onDismiss = {
+                                showProfileSheet = false
+                                if (hasPendingUpdate) {
+                                    updateViewModel.triggerPendingUpdateModal()
+                                }
+                            }
+                        )
+                    }
+                }
             }
+        }
+
+        // Intercept first user interaction (touch or back) when a newer release is pending
+        if (hasPendingUpdate) {
+            BackHandler(enabled = true) {
+                updateViewModel.triggerPendingUpdateModal()
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            updateViewModel.triggerPendingUpdateModal()
+                        }
+                    }
+            )
+        }
+
+        if (isUpdateModalVisible) {
+            ForcedUpdateModal(
+                uiState = updaterState,
+                onStartDownload = updateViewModel::startDownload,
+                onRetryInstall = updateViewModel::retryInstall,
+                onExitPreview = updateViewModel::dismissManualPreview
+            )
         }
     }
 }

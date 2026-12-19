@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Minimalist geometric "C" mark centered inside 66dp safe zone [21, 87] -->
+    <path
+        android:pathData="M70.35,39.28 A22,22 0 1,0 70.35,68.72"
+        android:strokeWidth="7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subtle coupe fastback roofline silhouette inside the C -->
+    <path
+        android:pathData="M41,56.5 C44,51.5 48.5,47.5 54,47.5 C59.5,47.5 63.5,51.5 69.5,55.5"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subtle studio accent 3D horizon bar -->
+    <path
+        android:pathData="M44,61 L68,61"
+        android:strokeWidth="3"
+        android:strokeColor="#FF3B82F6"
+        android:strokeLineCap="round" />
+
+</vector>

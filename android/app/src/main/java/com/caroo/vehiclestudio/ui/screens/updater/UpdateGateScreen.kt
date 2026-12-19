@@ -1,7 +1,9 @@
 package com.caroo.vehiclestudio.ui.screens.updater
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,25 +13,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,438 +39,381 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.caroo.vehiclestudio.BuildConfig
+import com.caroo.vehiclestudio.R
 import com.caroo.vehiclestudio.data.updater.DownloadState
+import com.caroo.vehiclestudio.data.updater.GitHubReleaseChecker
 import com.caroo.vehiclestudio.ui.theme.AccentPrimary
+import com.caroo.vehiclestudio.ui.theme.BorderStrong
 import com.caroo.vehiclestudio.ui.theme.BorderSubtle
 import com.caroo.vehiclestudio.ui.theme.CanvasBg
 import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
+import com.caroo.vehiclestudio.ui.theme.OnAccent
 import com.caroo.vehiclestudio.ui.theme.StatusError
 import com.caroo.vehiclestudio.ui.theme.StatusReady
 import com.caroo.vehiclestudio.ui.theme.SurfaceCard
+import com.caroo.vehiclestudio.ui.theme.SurfaceElevated
 import com.caroo.vehiclestudio.ui.theme.TextMuted
 import com.caroo.vehiclestudio.ui.theme.TextPrimary
+import com.caroo.vehiclestudio.ui.theme.TextSecondary
 import java.util.Locale
 
 @Composable
-fun UpdateCheckingSplash() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CanvasBg),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceCard,
-                border = BorderStroke(1.dp, BorderSubtle),
-                modifier = Modifier.size(64.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = AccentPrimary,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Caroo Vehicle Studio",
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = AccentPrimary,
-                trackColor = BorderSubtle
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "CHECKING RELEASES • v${BuildConfig.VERSION_NAME}",
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.sp,
-                color = TextMuted
-            )
-        }
-    }
-}
-
-@Composable
-fun UpdateGateScreen(
+fun ForcedUpdateModal(
     uiState: UpdaterUiState,
     onStartDownload: () -> Unit,
     onRetryInstall: () -> Unit,
     onExitPreview: () -> Unit
 ) {
-    // Non-dismissible mandatory update gate: hardware back press is strictly disabled
-    BackHandler(enabled = true) {}
-
-    val release = uiState.releaseInfo ?: return
+    val release = uiState.pendingUpdate ?: return
     val dl = uiState.downloadState
+    val installedVersion = GitHubReleaseChecker.normalizeVersion(BuildConfig.VERSION_NAME)
+    val backdropAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.58f else 0.78f
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(CanvasBg, ColorTokens.TopGlow, CanvasBg)
-                )
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 24.dp)
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Column(
+        // Strictly lock hardware/gesture back navigation until updated
+        BackHandler(enabled = true) {}
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.SpaceBetween
+                .background(Color.Black.copy(alpha = backdropAlpha))
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Column {
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Surface(
-                    shape = CircleShape,
-                    color = AccentPrimary.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, AccentPrimary.copy(alpha = 0.4f))
-                ) {
-                    Text(
-                        text = if (uiState.isManualPreview) "PREVIEW MODE • MANDATORY UPDATE" else "REQUIRED UPDATE",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = AccentPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Box(
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = SurfaceCard,
+                border = BorderStroke(1.dp, BorderStrong),
+                tonalElevation = 0.dp,
+                shadowElevation = 24.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 380.dp)
+            ) {
+                Column(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(SurfaceCard)
-                        .padding(1.dp),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(20.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(1.dp, BorderSubtle),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = null,
-                                tint = AccentPrimary,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Text(
-                    text = "Update Required",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "A newer stable release of Caroo Studio is available on GitHub. Update now to continue using the 3D customizer and scan pipeline.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Current vs Latest version card in JetBrains Mono
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceCard,
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                    // Header: Caroo Logo + Title + Version Pill + Size
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column {
-                            Text(
-                                text = "INSTALLED",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = TextMuted
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "v${BuildConfig.VERSION_NAME}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextMuted
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF0B0F14),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                                contentDescription = "Caroo Logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = AccentPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(horizontalAlignment = Alignment.End) {
+
+                        Spacer(modifier = Modifier.width(14.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "LATEST STABLE",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = StatusReady
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "v${release.versionName}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 18.sp,
+                                text = "Update Available",
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
                             )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Release notes card
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceCard,
-                    border = BorderStroke(1.dp, BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = release.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = release.releaseNotes,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextMuted,
-                            lineHeight = 20.sp
-                        )
-                        if (release.apkSizeBytes > 0L) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "PACKAGE • ${formatMb(release.apkSizeBytes)} MB (${release.apkFileName})",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = TextMuted
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Bottom Progress + CTA Area
-            Column(modifier = Modifier.padding(top = 24.dp)) {
-                when (dl) {
-                    is DownloadState.Downloading -> {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = SurfaceCard,
-                            border = BorderStroke(1.dp, BorderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = SurfaceElevated,
+                                    border = BorderStroke(1.dp, BorderSubtle)
                                 ) {
                                     Text(
-                                        text = "Downloading APK...",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = "${dl.percent}%",
+                                        text = "v$installedVersion → v${release.versionName}",
                                         fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = AccentPrimary
+                                        color = TextPrimary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                LinearProgressIndicator(
-                                    progress = { (dl.percent / 100f).coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(CircleShape),
-                                    color = AccentPrimary,
-                                    trackColor = BorderSubtle
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "${formatMb(dl.downloadedBytes)} MB / ${formatMb(dl.totalBytes)} MB",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 11.sp,
-                                    color = TextMuted
-                                )
+                                if (release.apkSizeBytes > 0L) {
+                                    Text(
+                                        text = "${formatMb(release.apkSizeBytes)} MB",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.sp,
+                                        color = TextMuted
+                                    )
+                                }
                             }
                         }
                     }
 
-                    is DownloadState.ReadyToInstall -> {
-                        Button(
-                            onClick = onRetryInstall,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = StatusReady),
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Cleaned changelog snippet
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = CanvasBg,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 160.dp)
+                    ) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
                         ) {
-                            Icon(Icons.Rounded.InstallMobile, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Install APK Update",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = CanvasBg
+                                text = release.releaseNotes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary,
+                                lineHeight = 19.sp
                             )
                         }
                     }
 
-                    is DownloadState.SimulatedComplete -> {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = StatusReady.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, StatusReady.copy(alpha = 0.4f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Primary Update / Progress / Install CTA
+                    when (dl) {
+                        is DownloadState.Downloading -> {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = CanvasBg,
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = StatusReady
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "Preview complete! Real releases trigger the Android FileProvider installer automatically.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary
-                                )
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Downloading v${release.versionName}...",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = TextPrimary
+                                        )
+                                        Text(
+                                            text = "${dl.percent}%",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    LinearProgressIndicator(
+                                        progress = { (dl.percent / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(CircleShape),
+                                        color = AccentPrimary,
+                                        trackColor = BorderSubtle
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    val sizeLabel = if (dl.totalBytes > 0L) {
+                                        "${formatMb(dl.downloadedBytes)} / ${formatMb(dl.totalBytes)} MB"
+                                    } else {
+                                        "${formatMb(dl.downloadedBytes)} MB"
+                                    }
+                                    Text(
+                                        text = sizeLabel,
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.sp,
+                                        color = TextMuted
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    is DownloadState.Error -> {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = StatusError.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, StatusError.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        is DownloadState.ReadyToInstall -> {
+                            Button(
+                                onClick = onRetryInstall,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = StatusReady,
+                                    contentColor = OnAccent
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
                             ) {
                                 Icon(
-                                    Icons.Rounded.ErrorOutline,
+                                    imageVector = Icons.Rounded.InstallMobile,
                                     contentDescription = null,
-                                    tint = StatusError,
+                                    tint = OnAccent,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = dl.message,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary
+                                    text = "Install v${release.versionName}",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnAccent
+                                    ),
+                                    color = OnAccent
                                 )
                             }
                         }
-                        Button(
-                            onClick = onStartDownload,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                        ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Retry Download", style = MaterialTheme.typography.labelLarge)
+
+                        is DownloadState.SimulatedComplete -> {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = StatusReady.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, StatusReady.copy(alpha = 0.4f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = StatusReady,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "Preview complete. Real releases launch the APK installer automatically.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextPrimary
+                                    )
+                                }
+                            }
+                        }
+
+                        is DownloadState.Error -> {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = StatusError.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, StatusError.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = StatusError,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = dl.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextPrimary
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = onStartDownload,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentPrimary,
+                                    contentColor = OnAccent
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    tint = OnAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Retry Update",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnAccent
+                                    ),
+                                    color = OnAccent
+                                )
+                            }
+                        }
+
+                        is DownloadState.Idle -> {
+                            Button(
+                                onClick = onStartDownload,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentPrimary,
+                                    contentColor = OnAccent
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    tint = OnAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Update to v${release.versionName}",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnAccent
+                                    ),
+                                    color = OnAccent
+                                )
+                            }
                         }
                     }
 
-                    is DownloadState.Idle -> {
-                        Button(
-                            onClick = onStartDownload,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
+                    if (uiState.isManualPreview) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(
+                            onClick = onExitPreview,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Download & Update",
-                                style = MaterialTheme.typography.labelLarge
+                                text = "Exit Preview",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMuted
                             )
                         }
                     }
                 }
-
-                if (uiState.isManualPreview) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(
-                        onClick = onExitPreview,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    ) {
-                        Text(
-                            text = "Exit Update Gate Preview",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "Back navigation is locked until v${release.versionName} is installed.",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
         }
     }
-}
-
-private object ColorTokens {
-    val TopGlow = androidx.compose.ui.graphics.Color(0xFF101827)
 }
 
 private fun formatMb(bytes: Long): String {
