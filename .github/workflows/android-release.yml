@@ -49,9 +49,12 @@ jobs:
       - name: Build release APK
         run: gradle assembleRelease --no-daemon
 
+      - name: Rename release APK
+        run: cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Caroo-${{ github.ref_name }}.apk"
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: android/app/build/outputs/apk/release/Caroo-${{ github.ref_name }}.apk
           generate_release_notes: true
