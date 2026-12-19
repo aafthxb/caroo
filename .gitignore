@@ -1,0 +1,31 @@
+# Secrets / Signing
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# Web (Next.js)
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Android (Kotlin / Gradle)
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+*.apk
+*.aab
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/

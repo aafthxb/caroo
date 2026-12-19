@@ -1,0 +1,164 @@
+{
+  "user": {
+    "id": "usr_demo_001",
+    "display_name": "Aafthab Rahman",
+    "email": "demo@vehiclestudio.app",
+    "avatar_url": ""
+  },
+  "my_scans": [
+    {
+      "id": "scan_veh_001",
+      "name": "My Wagon R (360\u00b0 Scan)",
+      "vehicle_type": "car",
+      "body_style": "hatchback",
+      "detected_make": "Maruti Suzuki",
+      "detected_model": "Wagon R",
+      "model_tag": "wagon_r",
+      "confidence": 0.94,
+      "status": "completed",
+      "quality_tier": "tier_2_clean",
+      "quality_badge": "Clean Scan",
+      "glb_url": "/models/scans/scan_wagonr_demo.glb",
+      "thumbnail_url": "/thumbnails/scan_wagonr_demo.webp",
+      "created_at": "2026-12-18T10:30:00Z"
+    },
+    {
+      "id": "scan_veh_002",
+      "name": "Hostel Parking Bike Scan",
+      "vehicle_type": "bike",
+      "body_style": "street_bike",
+      "detected_make": "Yamaha",
+      "detected_model": "MT-15",
+      "model_tag": "mt15_v2",
+      "confidence": 0.89,
+      "status": "processing",
+      "progress_percent": 64,
+      "status_label": "Reconstructing 3D Mesh...",
+      "quality_tier": null,
+      "glb_url": null,
+      "thumbnail_url": "/thumbnails/scan_mt15_preview.webp",
+      "created_at": "2026-12-19T06:45:00Z"
+    },
+    {
+      "id": "scan_veh_003",
+      "name": "Noon Sunlight Sedan Test",
+      "vehicle_type": "car",
+      "body_style": "sedan",
+      "detected_make": "Honda",
+      "detected_model": "Civic",
+      "model_tag": "civic_type_r",
+      "confidence": 0.78,
+      "status": "completed",
+      "quality_tier": "tier_3_partial",
+      "quality_badge": "Partial Scan \u2014 Glare Detected",
+      "glb_url": "/models/scans/scan_sedan_noisy.glb",
+      "thumbnail_url": "/thumbnails/scan_sedan_noisy.webp",
+      "created_at": "2026-12-17T08:15:00Z"
+    },
+    {
+      "id": "scan_veh_004",
+      "name": "Low-Light Night Capture",
+      "vehicle_type": "bike",
+      "body_style": "cruiser",
+      "detected_make": "Royal Enfield",
+      "detected_model": "Classic 350",
+      "model_tag": "classic_350",
+      "confidence": 0.61,
+      "status": "failed",
+      "quality_tier": "tier_4_failed",
+      "error_message": "Severe motion blur & underexposed dark regions detected.",
+      "fallback_stock_id": "stock_bike_classic350",
+      "glb_url": null,
+      "thumbnail_url": "/thumbnails/scan_failed_placeholder.webp",
+      "created_at": "2026-12-16T18:20:00Z"
+    }
+  ],
+  "saved_builds": [
+    {
+      "id": "build_001",
+      "build_name": "Dual-Tone Wagon R City Spec",
+      "vehicle_id": "stock_hatch_wagonr",
+      "source_type": "stock",
+      "vehicle_type": "car",
+      "primary_swatch": "#64748B",
+      "primary_finish": "matte",
+      "active_kit_id": "kit_city_hatch_01",
+      "zone_paints": {
+        "body_main": {
+          "hex": "#64748B",
+          "finish": "matte"
+        },
+        "roof": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "rims": {
+          "hex": "#0F172A",
+          "finish": "matte"
+        }
+      },
+      "active_parts": {
+        "wheels": "alloy_compact_01",
+        "roof_rails": "roof_rails_city_01",
+        "spoiler": "roof_wing_hb_02"
+      },
+      "thumbnail_url": "/thumbnails/build_wagonr_city.webp",
+      "updated_at": "2026-12-18T14:20:00Z"
+    },
+    {
+      "id": "build_002",
+      "build_name": "Matte Cobalt Scanned Hatch",
+      "vehicle_id": "scan_veh_001",
+      "source_type": "scan",
+      "vehicle_type": "car",
+      "primary_swatch": "#1E3A8A",
+      "primary_finish": "metallic",
+      "active_kit_id": null,
+      "zone_paints": {
+        "unified_body": {
+          "hex": "#1E3A8A",
+          "finish": "metallic"
+        }
+      },
+      "active_parts": {
+        "roof_rails": "roof_rails_city_01"
+      },
+      "anchor_overrides": {
+        "roof_rails": {
+          "x": 0.0,
+          "y": 0.02,
+          "z": -0.05,
+          "scale": 1.02
+        }
+      },
+      "thumbnail_url": "/thumbnails/build_scan_cobalt.webp",
+      "updated_at": "2026-12-18T16:10:00Z"
+    },
+    {
+      "id": "build_003",
+      "build_name": "Midnight MT-15 Street Build",
+      "vehicle_id": "stock_bike_mt15",
+      "source_type": "stock",
+      "vehicle_type": "bike",
+      "primary_swatch": "#0F172A",
+      "primary_finish": "matte",
+      "active_kit_id": "kit_streetfighter_01",
+      "zone_paints": {
+        "fuel_tank": {
+          "hex": "#0F172A",
+          "finish": "matte"
+        },
+        "frame_accents": {
+          "hex": "#3B82F6",
+          "finish": "gloss"
+        }
+      },
+      "active_parts": {
+        "exhaust": "exhaust_slipon_carbon",
+        "mirrors": "mirrors_barend_01"
+      },
+      "thumbnail_url": "/thumbnails/build_mt15_midnight.webp",
+      "updated_at": "2026-12-19T05:00:00Z"
+    }
+  ]
+}

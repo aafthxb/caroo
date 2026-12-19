@@ -1,0 +1,368 @@
+{
+  "version": "1.0",
+  "curated_swatches": [
+    {
+      "name": "Obsidian Black",
+      "hex": "#0F172A"
+    },
+    {
+      "name": "Glacier White",
+      "hex": "#F8FAFC"
+    },
+    {
+      "name": "Nardo Grey",
+      "hex": "#64748B"
+    },
+    {
+      "name": "Gunmetal",
+      "hex": "#334155"
+    },
+    {
+      "name": "Track Red",
+      "hex": "#DC2626"
+    },
+    {
+      "name": "Crimson",
+      "hex": "#991B1B"
+    },
+    {
+      "name": "Electric Cobalt",
+      "hex": "#2563EB"
+    },
+    {
+      "name": "Midnight Blue",
+      "hex": "#1E3A8A"
+    },
+    {
+      "name": "Racing Green",
+      "hex": "#065F46"
+    },
+    {
+      "name": "Emerald Mint",
+      "hex": "#10B981"
+    },
+    {
+      "name": "Solar Amber",
+      "hex": "#F59E0B"
+    },
+    {
+      "name": "Sunset Orange",
+      "hex": "#EA580C"
+    },
+    {
+      "name": "Champagne Gold",
+      "hex": "#CA8A04"
+    },
+    {
+      "name": "Cyber Cyan",
+      "hex": "#06B6D4"
+    },
+    {
+      "name": "Royal Violet",
+      "hex": "#7C3AED"
+    },
+    {
+      "name": "Bronze Satin",
+      "hex": "#78350F"
+    }
+  ],
+  "parts": [
+    {
+      "id": "alloy_compact_01",
+      "slot_type": "wheels",
+      "display_name": "5-Spoke Matte Black Alloys",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "wagon_r"
+      ],
+      "compatible_body_styles": [
+        "hatchback",
+        "sedan"
+      ],
+      "glb_url": "/models/parts/alloy_compact_01.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "alloy_track_02",
+      "slot_type": "wheels",
+      "display_name": "Multi-Spoke Forged Gunmetal",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "civic_type_r",
+        "gr86_coupe"
+      ],
+      "compatible_body_styles": [
+        "sedan",
+        "coupe",
+        "suv"
+      ],
+      "glb_url": "/models/parts/alloy_track_02.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "roof_wing_hb_02",
+      "slot_type": "spoiler",
+      "display_name": "Hatchback Roof Lip Wing",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "wagon_r"
+      ],
+      "compatible_body_styles": [
+        "hatchback",
+        "suv"
+      ],
+      "glb_url": "/models/parts/roof_wing_hb_02.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          1.58,
+          -1.72
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "gt_wing_aero_01",
+      "slot_type": "spoiler",
+      "display_name": "Carbon GT Aero Wing",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "civic_type_r",
+        "gr86_coupe"
+      ],
+      "compatible_body_styles": [
+        "sedan",
+        "coupe"
+      ],
+      "glb_url": "/models/parts/gt_wing_aero_01.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          1.15,
+          -2.05
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "roof_rails_city_01",
+      "slot_type": "roof_rails",
+      "display_name": "Low-Profile Matte Roof Rails",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "wagon_r",
+        "creta_suv"
+      ],
+      "compatible_body_styles": [
+        "hatchback",
+        "suv"
+      ],
+      "glb_url": "/models/parts/roof_rails_city_01.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          1.66,
+          0.0
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "splitter_front_01",
+      "slot_type": "front_lip",
+      "display_name": "Street Chin Splitter",
+      "vehicle_type": "car",
+      "compatible_model_tags": [
+        "civic_type_r",
+        "gr86_coupe",
+        "wagon_r"
+      ],
+      "compatible_body_styles": [
+        "hatchback",
+        "sedan",
+        "coupe"
+      ],
+      "glb_url": "/models/parts/splitter_front_01.glb",
+      "default_anchor": {
+        "pos": [
+          0,
+          0.18,
+          2.05
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "exhaust_slipon_carbon",
+      "slot_type": "exhaust",
+      "display_name": "Carbon Tip Slip-On Exhaust",
+      "vehicle_type": "bike",
+      "compatible_model_tags": [
+        "mt15_v2",
+        "r15m_sport"
+      ],
+      "compatible_body_styles": [
+        "street_bike",
+        "sport_bike"
+      ],
+      "glb_url": "/models/parts/exhaust_slipon_carbon.glb",
+      "default_anchor": {
+        "pos": [
+          0.24,
+          0.42,
+          -0.58
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "mirrors_barend_01",
+      "slot_type": "mirrors",
+      "display_name": "CNC Bar-End Mirrors",
+      "vehicle_type": "bike",
+      "compatible_model_tags": [
+        "mt15_v2",
+        "classic_350"
+      ],
+      "compatible_body_styles": [
+        "street_bike",
+        "cruiser"
+      ],
+      "glb_url": "/models/parts/mirrors_barend_01.glb",
+      "default_anchor": {
+        "pos": [
+          0.0,
+          1.05,
+          0.56
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "visor_smoked_01",
+      "slot_type": "visor",
+      "display_name": "Smoked Double-Bubble Visor",
+      "vehicle_type": "bike",
+      "compatible_model_tags": [
+        "r15m_sport",
+        "mt15_v2"
+      ],
+      "compatible_body_styles": [
+        "sport_bike",
+        "street_bike"
+      ],
+      "glb_url": "/models/parts/visor_smoked_01.glb",
+      "default_anchor": {
+        "pos": [
+          0.0,
+          1.04,
+          0.7
+        ],
+        "scale": 1.0
+      }
+    }
+  ],
+  "kit_presets": [
+    {
+      "id": "kit_city_hatch_01",
+      "display_name": "City Stealth Kit",
+      "vehicle_type": "car",
+      "compatible_body_styles": [
+        "hatchback",
+        "suv"
+      ],
+      "summary": "Nardo Grey Matte + Black Dual-Tone Roof + Roof Rails + Black Alloys",
+      "zone_paints": {
+        "body_main": {
+          "hex": "#64748B",
+          "finish": "matte"
+        },
+        "roof": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "rims": {
+          "hex": "#0F172A",
+          "finish": "matte"
+        }
+      },
+      "active_parts": {
+        "wheels": "alloy_compact_01",
+        "roof_rails": "roof_rails_city_01",
+        "spoiler": "roof_wing_hb_02"
+      }
+    },
+    {
+      "id": "kit_sport_aero_01",
+      "display_name": "Track Aero Kit",
+      "vehicle_type": "car",
+      "compatible_body_styles": [
+        "sedan",
+        "coupe"
+      ],
+      "summary": "Track Red Gloss + Carbon Hood + GT Wing + Chin Splitter",
+      "zone_paints": {
+        "body_main": {
+          "hex": "#DC2626",
+          "finish": "gloss"
+        },
+        "hood": {
+          "hex": "#14171D",
+          "finish": "carbon"
+        },
+        "rims": {
+          "hex": "#334155",
+          "finish": "metallic"
+        }
+      },
+      "active_parts": {
+        "wheels": "alloy_track_02",
+        "spoiler": "gt_wing_aero_01",
+        "front_lip": "splitter_front_01"
+      }
+    },
+    {
+      "id": "kit_streetfighter_01",
+      "display_name": "Midnight Streetfighter",
+      "vehicle_type": "bike",
+      "compatible_body_styles": [
+        "street_bike",
+        "sport_bike"
+      ],
+      "summary": "Obsidian Matte Tank + Carbon Exhaust + Bar-End Mirrors + Smoked Visor",
+      "zone_paints": {
+        "fuel_tank": {
+          "hex": "#0F172A",
+          "finish": "matte"
+        },
+        "front_fairing": {
+          "hex": "#0F172A",
+          "finish": "matte"
+        },
+        "frame_accents": {
+          "hex": "#3B82F6",
+          "finish": "gloss"
+        }
+      },
+      "active_parts": {
+        "exhaust": "exhaust_slipon_carbon",
+        "mirrors": "mirrors_barend_01",
+        "visor": "visor_smoked_01"
+      }
+    }
+  ]
+}

@@ -1,0 +1,438 @@
+{
+  "version": "1.0",
+  "vehicles": [
+    {
+      "id": "stock_hatch_wagonr",
+      "display_name": "Maruti Suzuki Wagon R",
+      "vehicle_type": "car",
+      "body_style": "hatchback",
+      "make": "Maruti Suzuki",
+      "model": "Wagon R",
+      "model_tag": "wagon_r",
+      "glb_url": "/models/stock_hatch_wagonr.glb",
+      "thumbnail_url": "/thumbnails/stock_hatch_wagonr.webp",
+      "editable_zones": [
+        "body_main",
+        "roof",
+        "hood",
+        "rims",
+        "brake_calipers",
+        "window_tint"
+      ],
+      "default_paints": {
+        "body_main": {
+          "hex": "#F8FAFC",
+          "finish": "gloss"
+        },
+        "roof": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "hood": {
+          "hex": "#F8FAFC",
+          "finish": "gloss"
+        },
+        "rims": {
+          "hex": "#334155",
+          "finish": "metallic"
+        },
+        "brake_calipers": {
+          "hex": "#E11D48",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "wheels": [
+          0,
+          0,
+          0
+        ],
+        "spoiler": [
+          0,
+          1.58,
+          -1.72
+        ],
+        "front_lip": [
+          0,
+          0.22,
+          1.82
+        ],
+        "roof_rails": [
+          0,
+          1.66,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "stock_sedan_civic",
+      "display_name": "Honda Civic Type R",
+      "vehicle_type": "car",
+      "body_style": "sedan",
+      "make": "Honda",
+      "model": "Civic Type R",
+      "model_tag": "civic_type_r",
+      "glb_url": "/models/stock_sedan_civic.glb",
+      "thumbnail_url": "/thumbnails/stock_sedan_civic.webp",
+      "editable_zones": [
+        "body_main",
+        "roof",
+        "hood",
+        "rims",
+        "brake_calipers",
+        "window_tint"
+      ],
+      "default_paints": {
+        "body_main": {
+          "hex": "#DC2626",
+          "finish": "gloss"
+        },
+        "roof": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "hood": {
+          "hex": "#DC2626",
+          "finish": "gloss"
+        },
+        "rims": {
+          "hex": "#111827",
+          "finish": "matte"
+        },
+        "brake_calipers": {
+          "hex": "#EF4444",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "wheels": [
+          0,
+          0,
+          0
+        ],
+        "spoiler": [
+          0,
+          1.15,
+          -2.05
+        ],
+        "front_lip": [
+          0,
+          0.16,
+          2.22
+        ],
+        "side_skirts": [
+          0,
+          0.18,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "stock_suv_creta",
+      "display_name": "Hyundai Creta N-Line",
+      "vehicle_type": "car",
+      "body_style": "suv",
+      "make": "Hyundai",
+      "model": "Creta",
+      "model_tag": "creta_suv",
+      "glb_url": "/models/stock_suv_creta.glb",
+      "thumbnail_url": "/thumbnails/stock_suv_creta.webp",
+      "editable_zones": [
+        "body_main",
+        "roof",
+        "hood",
+        "rims",
+        "brake_calipers",
+        "window_tint"
+      ],
+      "default_paints": {
+        "body_main": {
+          "hex": "#1E3A8A",
+          "finish": "metallic"
+        },
+        "roof": {
+          "hex": "#0B0D10",
+          "finish": "gloss"
+        },
+        "hood": {
+          "hex": "#1E3A8A",
+          "finish": "metallic"
+        },
+        "rims": {
+          "hex": "#1F2937",
+          "finish": "metallic"
+        },
+        "brake_calipers": {
+          "hex": "#E11D48",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "wheels": [
+          0,
+          0,
+          0
+        ],
+        "spoiler": [
+          0,
+          1.54,
+          -1.98
+        ],
+        "front_lip": [
+          0,
+          0.28,
+          2.08
+        ],
+        "roof_rails": [
+          0,
+          1.64,
+          -0.05
+        ]
+      }
+    },
+    {
+      "id": "stock_coupe_gt86",
+      "display_name": "Toyota GR86",
+      "vehicle_type": "car",
+      "body_style": "coupe",
+      "make": "Toyota",
+      "model": "GR86",
+      "model_tag": "gr86_coupe",
+      "glb_url": "/models/stock_coupe_gt86.glb",
+      "thumbnail_url": "/thumbnails/stock_coupe_gt86.webp",
+      "editable_zones": [
+        "body_main",
+        "roof",
+        "hood",
+        "rims",
+        "brake_calipers",
+        "window_tint"
+      ],
+      "default_paints": {
+        "body_main": {
+          "hex": "#3B82F6",
+          "finish": "metallic"
+        },
+        "roof": {
+          "hex": "#3B82F6",
+          "finish": "metallic"
+        },
+        "hood": {
+          "hex": "#3B82F6",
+          "finish": "metallic"
+        },
+        "rims": {
+          "hex": "#94A3B8",
+          "finish": "metallic"
+        },
+        "brake_calipers": {
+          "hex": "#F59E0B",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "wheels": [
+          0,
+          0,
+          0
+        ],
+        "spoiler": [
+          0,
+          1.02,
+          -1.94
+        ],
+        "front_lip": [
+          0,
+          0.14,
+          2.06
+        ],
+        "side_skirts": [
+          0,
+          0.16,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "stock_bike_mt15",
+      "display_name": "Yamaha MT-15 V2",
+      "vehicle_type": "bike",
+      "body_style": "street_bike",
+      "make": "Yamaha",
+      "model": "MT-15",
+      "model_tag": "mt15_v2",
+      "glb_url": "/models/stock_bike_mt15.glb",
+      "thumbnail_url": "/thumbnails/stock_bike_mt15.webp",
+      "editable_zones": [
+        "fuel_tank",
+        "front_fairing",
+        "fenders",
+        "frame_accents",
+        "wheels"
+      ],
+      "default_paints": {
+        "fuel_tank": {
+          "hex": "#1E293B",
+          "finish": "matte"
+        },
+        "front_fairing": {
+          "hex": "#1E293B",
+          "finish": "matte"
+        },
+        "fenders": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "frame_accents": {
+          "hex": "#06B6D4",
+          "finish": "gloss"
+        },
+        "wheels": {
+          "hex": "#06B6D4",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "exhaust": [
+          0.24,
+          0.42,
+          -0.58
+        ],
+        "mirrors": [
+          0.0,
+          1.05,
+          0.56
+        ],
+        "visor": [
+          0.0,
+          1.02,
+          0.68
+        ],
+        "belly_pan": [
+          0.0,
+          0.28,
+          0.12
+        ]
+      }
+    },
+    {
+      "id": "stock_bike_r15",
+      "display_name": "Yamaha R15M",
+      "vehicle_type": "bike",
+      "body_style": "sport_bike",
+      "make": "Yamaha",
+      "model": "R15M",
+      "model_tag": "r15m_sport",
+      "glb_url": "/models/stock_bike_r15.glb",
+      "thumbnail_url": "/thumbnails/stock_bike_r15.webp",
+      "editable_zones": [
+        "fuel_tank",
+        "front_fairing",
+        "fenders",
+        "frame_accents",
+        "wheels"
+      ],
+      "default_paints": {
+        "fuel_tank": {
+          "hex": "#CBD5E1",
+          "finish": "metallic"
+        },
+        "front_fairing": {
+          "hex": "#2563EB",
+          "finish": "gloss"
+        },
+        "fenders": {
+          "hex": "#0F172A",
+          "finish": "gloss"
+        },
+        "frame_accents": {
+          "hex": "#2563EB",
+          "finish": "gloss"
+        },
+        "wheels": {
+          "hex": "#2563EB",
+          "finish": "gloss"
+        }
+      },
+      "mount_anchors": {
+        "exhaust": [
+          0.22,
+          0.44,
+          -0.62
+        ],
+        "mirrors": [
+          0.0,
+          0.98,
+          0.64
+        ],
+        "visor": [
+          0.0,
+          1.04,
+          0.72
+        ],
+        "belly_pan": [
+          0.0,
+          0.25,
+          0.1
+        ]
+      }
+    },
+    {
+      "id": "stock_bike_classic350",
+      "display_name": "Royal Enfield Classic 350",
+      "vehicle_type": "bike",
+      "body_style": "cruiser",
+      "make": "Royal Enfield",
+      "model": "Classic 350",
+      "model_tag": "classic_350",
+      "glb_url": "/models/stock_bike_classic350.glb",
+      "thumbnail_url": "/thumbnails/stock_bike_classic350.webp",
+      "editable_zones": [
+        "fuel_tank",
+        "front_fairing",
+        "fenders",
+        "frame_accents",
+        "wheels"
+      ],
+      "default_paints": {
+        "fuel_tank": {
+          "hex": "#18181B",
+          "finish": "matte"
+        },
+        "front_fairing": {
+          "hex": "#18181B",
+          "finish": "matte"
+        },
+        "fenders": {
+          "hex": "#18181B",
+          "finish": "matte"
+        },
+        "frame_accents": {
+          "hex": "#D97706",
+          "finish": "metallic"
+        },
+        "wheels": {
+          "hex": "#27272A",
+          "finish": "matte"
+        }
+      },
+      "mount_anchors": {
+        "exhaust": [
+          0.26,
+          0.34,
+          -0.65
+        ],
+        "mirrors": [
+          0.0,
+          1.08,
+          0.52
+        ],
+        "visor": [
+          0.0,
+          1.06,
+          0.64
+        ]
+      }
+    }
+  ]
+}
