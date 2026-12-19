@@ -20,6 +20,8 @@ data class StockVehicle(
     @SerialName("model_tag") val modelTag: String,
     @SerialName("glb_url") val glbUrl: String,
     @SerialName("thumbnail_url") val thumbnailUrl: String,
+    val horsepower: Int? = null,
+    @SerialName("preview_key") val previewKey: String = "",
     @SerialName("editable_zones") val editableZones: List<String> = emptyList(),
     @SerialName("default_paints") val defaultPaints: Map<String, ZonePaint> = emptyMap(),
     @SerialName("mount_anchors") val mountAnchors: Map<String, List<Double>> = emptyMap()
@@ -101,6 +103,8 @@ data class ScannedVehicle(
     @SerialName("fallback_stock_id") val fallbackStockId: String? = null,
     @SerialName("glb_url") val glbUrl: String? = null,
     @SerialName("thumbnail_url") val thumbnailUrl: String = "",
+    @SerialName("point_summary") val pointSummary: String? = null,
+    @SerialName("preview_key") val previewKey: String = "",
     @SerialName("created_at") val createdAt: String = ""
 )
 
@@ -126,6 +130,8 @@ data class SavedBuild(
     @SerialName("active_parts") val activeParts: Map<String, String> = emptyMap(),
     @SerialName("anchor_overrides") val anchorOverrides: Map<String, AnchorOverride>? = null,
     @SerialName("thumbnail_url") val thumbnailUrl: String = "",
+    @SerialName("spec_summary") val specSummary: String? = null,
+    @SerialName("preview_key") val previewKey: String = "",
     @SerialName("updated_at") val updatedAt: String = ""
 )
 

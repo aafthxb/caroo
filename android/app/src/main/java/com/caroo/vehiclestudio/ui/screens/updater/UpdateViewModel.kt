@@ -30,7 +30,12 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(UpdaterUiState())
     val uiState: StateFlow<UpdaterUiState> = _uiState.asStateFlow()
 
-    init {
+    private var hasCheckedOnLaunch = false
+
+    /** Deferred past the first frame by CarooApp so startup stays jank-free. */
+    fun checkForUpdatesOnLaunchIfNeeded() {
+        if (hasCheckedOnLaunch) return
+        hasCheckedOnLaunch = true
         checkForUpdatesOnLaunch()
     }
 
@@ -96,7 +101,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
                 is UpdateCheckResult.UpToDate -> {
                     _uiState.update { it.copy(statusNote = null) }
                     val installed = GitHubReleaseChecker.normalizeVersion(BuildConfig.VERSION_NAME)
-                    onFeedback("Caroo Studio v$installed is up to date")
+                    onFeedback("CAROO v$installed is up to date")
                 }
                 is UpdateCheckResult.CheckFailed -> {
                     _uiState.update { it.copy(statusNote = result.reason) }
@@ -139,7 +144,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             ApkDownloader.downloadApk(getApplication(), release).collect { state ->
                 _uiState.update { it.copy(downloadState = state) }
-                if (state is DownloadState.ReadyToInstall) {
+                if (state is DownloadState.ReadyToInstall && !state.isSimulated && state.apkFile != null) {
                     ApkInstaller.installApk(getApplication(), state.apkFile)
                 }
             }
@@ -149,7 +154,11 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     fun retryInstall() {
         val state = _uiState.value.downloadState
         if (state is DownloadState.ReadyToInstall) {
-            ApkInstaller.installApk(getApplication(), state.apkFile)
+            if (state.isSimulated) {
+                dismissManualPreview()
+            } else if (state.apkFile != null) {
+                ApkInstaller.installApk(getApplication(), state.apkFile)
+            }
         } else {
             startDownload()
         }

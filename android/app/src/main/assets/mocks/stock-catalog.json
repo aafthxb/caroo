@@ -1,437 +1,165 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "vehicles": [
     {
-      "id": "stock_hatch_wagonr",
-      "display_name": "Maruti Suzuki Wagon R",
+      "id": "stock_coupe_gt3rs",
+      "display_name": "911 GT3 RS",
       "vehicle_type": "car",
-      "body_style": "hatchback",
-      "make": "Maruti Suzuki",
-      "model": "Wagon R",
-      "model_tag": "wagon_r",
-      "glb_url": "/models/stock_hatch_wagonr.glb",
-      "thumbnail_url": "/thumbnails/stock_hatch_wagonr.webp",
-      "editable_zones": [
-        "body_main",
-        "roof",
-        "hood",
-        "rims",
-        "brake_calipers",
-        "window_tint"
-      ],
+      "body_style": "coupe",
+      "make": "Porsche",
+      "model": "911 GT3 RS",
+      "model_tag": "gt3_rs",
+      "glb_url": "/models/stock_coupe_gt3rs.glb",
+      "thumbnail_url": "",
+      "horsepower": 518,
+      "preview_key": "gt3_rs",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "body_main": {
-          "hex": "#F8FAFC",
-          "finish": "gloss"
-        },
-        "roof": {
-          "hex": "#0F172A",
-          "finish": "gloss"
-        },
-        "hood": {
-          "hex": "#F8FAFC",
-          "finish": "gloss"
-        },
-        "rims": {
-          "hex": "#334155",
-          "finish": "metallic"
-        },
-        "brake_calipers": {
-          "hex": "#E11D48",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "wheels": [
-          0,
-          0,
-          0
-        ],
-        "spoiler": [
-          0,
-          1.58,
-          -1.72
-        ],
-        "front_lip": [
-          0,
-          0.22,
-          1.82
-        ],
-        "roof_rails": [
-          0,
-          1.66,
-          0.0
-        ]
+        "body_main": { "hex": "#C8CCD0", "finish": "matte" },
+        "roof": { "hex": "#17191E", "finish": "matte" },
+        "hood": { "hex": "#17191E", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
       }
     },
     {
-      "id": "stock_sedan_civic",
-      "display_name": "Honda Civic Type R",
+      "id": "stock_coupe_r8",
+      "display_name": "Audi R8 V10",
+      "vehicle_type": "car",
+      "body_style": "coupe",
+      "make": "Audi",
+      "model": "R8 V10",
+      "model_tag": "audi_r8",
+      "glb_url": "/models/stock_coupe_r8.glb",
+      "thumbnail_url": "",
+      "horsepower": 602,
+      "preview_key": "audi_r8",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
+      "default_paints": {
+        "body_main": { "hex": "#8F96A0", "finish": "metallic" },
+        "roof": { "hex": "#17191E", "finish": "gloss" },
+        "rims": { "hex": "#2A2F38", "finish": "satin" },
+        "brake_calipers": { "hex": "#B92B27", "finish": "gloss" }
+      }
+    },
+    {
+      "id": "stock_sedan_taycan",
+      "display_name": "Taycan Turbo GT",
       "vehicle_type": "car",
       "body_style": "sedan",
+      "make": "Porsche",
+      "model": "Taycan Turbo GT",
+      "model_tag": "taycan_gt",
+      "glb_url": "/models/stock_sedan_taycan.glb",
+      "thumbnail_url": "",
+      "horsepower": 1019,
+      "preview_key": "taycan_gt",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
+      "default_paints": {
+        "body_main": { "hex": "#C8CCD0", "finish": "satin" },
+        "roof": { "hex": "#17191E", "finish": "gloss" },
+        "rims": { "hex": "#17191E", "finish": "gloss" },
+        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
+      }
+    },
+    {
+      "id": "stock_hatch_civic",
+      "display_name": "Civic Type R",
+      "vehicle_type": "car",
+      "body_style": "hatchback",
       "make": "Honda",
       "model": "Civic Type R",
       "model_tag": "civic_type_r",
-      "glb_url": "/models/stock_sedan_civic.glb",
-      "thumbnail_url": "/thumbnails/stock_sedan_civic.webp",
-      "editable_zones": [
-        "body_main",
-        "roof",
-        "hood",
-        "rims",
-        "brake_calipers",
-        "window_tint"
-      ],
+      "glb_url": "/models/stock_hatch_civic.glb",
+      "thumbnail_url": "",
+      "horsepower": 315,
+      "preview_key": "civic_type_r",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "body_main": {
-          "hex": "#DC2626",
-          "finish": "gloss"
-        },
-        "roof": {
-          "hex": "#0F172A",
-          "finish": "gloss"
-        },
-        "hood": {
-          "hex": "#DC2626",
-          "finish": "gloss"
-        },
-        "rims": {
-          "hex": "#111827",
-          "finish": "matte"
-        },
-        "brake_calipers": {
-          "hex": "#EF4444",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "wheels": [
-          0,
-          0,
-          0
-        ],
-        "spoiler": [
-          0,
-          1.15,
-          -2.05
-        ],
-        "front_lip": [
-          0,
-          0.16,
-          2.22
-        ],
-        "side_skirts": [
-          0,
-          0.18,
-          0.0
-        ]
+        "body_main": { "hex": "#C8CCD0", "finish": "gloss" },
+        "roof": { "hex": "#17191E", "finish": "gloss" },
+        "rims": { "hex": "#17191E", "finish": "matte" },
+        "brake_calipers": { "hex": "#B92B27", "finish": "gloss" }
       }
     },
     {
-      "id": "stock_suv_creta",
-      "display_name": "Hyundai Creta N-Line",
+      "id": "stock_suv_urus",
+      "display_name": "Urus Performante",
       "vehicle_type": "car",
       "body_style": "suv",
-      "make": "Hyundai",
-      "model": "Creta",
-      "model_tag": "creta_suv",
-      "glb_url": "/models/stock_suv_creta.glb",
-      "thumbnail_url": "/thumbnails/stock_suv_creta.webp",
-      "editable_zones": [
-        "body_main",
-        "roof",
-        "hood",
-        "rims",
-        "brake_calipers",
-        "window_tint"
-      ],
+      "make": "Lamborghini",
+      "model": "Urus Performante",
+      "model_tag": "urus_performante",
+      "glb_url": "/models/stock_suv_urus.glb",
+      "thumbnail_url": "",
+      "horsepower": 657,
+      "preview_key": "urus_performante",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "body_main": {
-          "hex": "#1E3A8A",
-          "finish": "metallic"
-        },
-        "roof": {
-          "hex": "#0B0D10",
-          "finish": "gloss"
-        },
-        "hood": {
-          "hex": "#1E3A8A",
-          "finish": "metallic"
-        },
-        "rims": {
-          "hex": "#1F2937",
-          "finish": "metallic"
-        },
-        "brake_calipers": {
-          "hex": "#E11D48",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "wheels": [
-          0,
-          0,
-          0
-        ],
-        "spoiler": [
-          0,
-          1.54,
-          -1.98
-        ],
-        "front_lip": [
-          0,
-          0.28,
-          2.08
-        ],
-        "roof_rails": [
-          0,
-          1.64,
-          -0.05
-        ]
+        "body_main": { "hex": "#8F96A0", "finish": "matte" },
+        "roof": { "hex": "#17191E", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#B92B27", "finish": "gloss" }
       }
     },
     {
-      "id": "stock_coupe_gt86",
-      "display_name": "Toyota GR86",
+      "id": "stock_coupe_amggt",
+      "display_name": "AMG GT 63",
       "vehicle_type": "car",
       "body_style": "coupe",
-      "make": "Toyota",
-      "model": "GR86",
-      "model_tag": "gr86_coupe",
-      "glb_url": "/models/stock_coupe_gt86.glb",
-      "thumbnail_url": "/thumbnails/stock_coupe_gt86.webp",
-      "editable_zones": [
-        "body_main",
-        "roof",
-        "hood",
-        "rims",
-        "brake_calipers",
-        "window_tint"
-      ],
+      "make": "Mercedes-AMG",
+      "model": "AMG GT 63",
+      "model_tag": "amg_gt_63",
+      "glb_url": "/models/stock_coupe_amggt.glb",
+      "thumbnail_url": "",
+      "horsepower": 577,
+      "preview_key": "amg_gt_63",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "body_main": {
-          "hex": "#3B82F6",
-          "finish": "metallic"
-        },
-        "roof": {
-          "hex": "#3B82F6",
-          "finish": "metallic"
-        },
-        "hood": {
-          "hex": "#3B82F6",
-          "finish": "metallic"
-        },
-        "rims": {
-          "hex": "#94A3B8",
-          "finish": "metallic"
-        },
-        "brake_calipers": {
-          "hex": "#F59E0B",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "wheels": [
-          0,
-          0,
-          0
-        ],
-        "spoiler": [
-          0,
-          1.02,
-          -1.94
-        ],
-        "front_lip": [
-          0,
-          0.14,
-          2.06
-        ],
-        "side_skirts": [
-          0,
-          0.16,
-          0.0
-        ]
+        "body_main": { "hex": "#8F96A0", "finish": "metallic" },
+        "roof": { "hex": "#17191E", "finish": "gloss" },
+        "rims": { "hex": "#2A2F38", "finish": "metallic" },
+        "brake_calipers": { "hex": "#C8CCD0", "finish": "gloss" }
       }
     },
     {
-      "id": "stock_bike_mt15",
-      "display_name": "Yamaha MT-15 V2",
-      "vehicle_type": "bike",
-      "body_style": "street_bike",
-      "make": "Yamaha",
-      "model": "MT-15",
-      "model_tag": "mt15_v2",
-      "glb_url": "/models/stock_bike_mt15.glb",
-      "thumbnail_url": "/thumbnails/stock_bike_mt15.webp",
-      "editable_zones": [
-        "fuel_tank",
-        "front_fairing",
-        "fenders",
-        "frame_accents",
-        "wheels"
-      ],
+      "id": "stock_coupe_m4csl",
+      "display_name": "BMW M4 CSL",
+      "vehicle_type": "car",
+      "body_style": "coupe",
+      "make": "BMW",
+      "model": "M4 CSL",
+      "model_tag": "m4_csl",
+      "glb_url": "/models/stock_coupe_m4csl.glb",
+      "thumbnail_url": "",
+      "horsepower": 543,
+      "preview_key": "m4_csl",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "fuel_tank": {
-          "hex": "#1E293B",
-          "finish": "matte"
-        },
-        "front_fairing": {
-          "hex": "#1E293B",
-          "finish": "matte"
-        },
-        "fenders": {
-          "hex": "#0F172A",
-          "finish": "gloss"
-        },
-        "frame_accents": {
-          "hex": "#06B6D4",
-          "finish": "gloss"
-        },
-        "wheels": {
-          "hex": "#06B6D4",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "exhaust": [
-          0.24,
-          0.42,
-          -0.58
-        ],
-        "mirrors": [
-          0.0,
-          1.05,
-          0.56
-        ],
-        "visor": [
-          0.0,
-          1.02,
-          0.68
-        ],
-        "belly_pan": [
-          0.0,
-          0.28,
-          0.12
-        ]
+        "body_main": { "hex": "#17191E", "finish": "gloss" },
+        "roof": { "hex": "#17191E", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
       }
     },
     {
-      "id": "stock_bike_r15",
-      "display_name": "Yamaha R15M",
-      "vehicle_type": "bike",
-      "body_style": "sport_bike",
-      "make": "Yamaha",
-      "model": "R15M",
-      "model_tag": "r15m_sport",
-      "glb_url": "/models/stock_bike_r15.glb",
-      "thumbnail_url": "/thumbnails/stock_bike_r15.webp",
-      "editable_zones": [
-        "fuel_tank",
-        "front_fairing",
-        "fenders",
-        "frame_accents",
-        "wheels"
-      ],
+      "id": "stock_suv_defender",
+      "display_name": "Defender 110 V8",
+      "vehicle_type": "car",
+      "body_style": "suv",
+      "make": "Land Rover",
+      "model": "Defender 110 V8",
+      "model_tag": "defender_v8",
+      "glb_url": "/models/stock_suv_defender.glb",
+      "thumbnail_url": "",
+      "horsepower": 518,
+      "preview_key": "defender_v8",
+      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
       "default_paints": {
-        "fuel_tank": {
-          "hex": "#CBD5E1",
-          "finish": "metallic"
-        },
-        "front_fairing": {
-          "hex": "#2563EB",
-          "finish": "gloss"
-        },
-        "fenders": {
-          "hex": "#0F172A",
-          "finish": "gloss"
-        },
-        "frame_accents": {
-          "hex": "#2563EB",
-          "finish": "gloss"
-        },
-        "wheels": {
-          "hex": "#2563EB",
-          "finish": "gloss"
-        }
-      },
-      "mount_anchors": {
-        "exhaust": [
-          0.22,
-          0.44,
-          -0.62
-        ],
-        "mirrors": [
-          0.0,
-          0.98,
-          0.64
-        ],
-        "visor": [
-          0.0,
-          1.04,
-          0.72
-        ],
-        "belly_pan": [
-          0.0,
-          0.25,
-          0.1
-        ]
-      }
-    },
-    {
-      "id": "stock_bike_classic350",
-      "display_name": "Royal Enfield Classic 350",
-      "vehicle_type": "bike",
-      "body_style": "cruiser",
-      "make": "Royal Enfield",
-      "model": "Classic 350",
-      "model_tag": "classic_350",
-      "glb_url": "/models/stock_bike_classic350.glb",
-      "thumbnail_url": "/thumbnails/stock_bike_classic350.webp",
-      "editable_zones": [
-        "fuel_tank",
-        "front_fairing",
-        "fenders",
-        "frame_accents",
-        "wheels"
-      ],
-      "default_paints": {
-        "fuel_tank": {
-          "hex": "#18181B",
-          "finish": "matte"
-        },
-        "front_fairing": {
-          "hex": "#18181B",
-          "finish": "matte"
-        },
-        "fenders": {
-          "hex": "#18181B",
-          "finish": "matte"
-        },
-        "frame_accents": {
-          "hex": "#D97706",
-          "finish": "metallic"
-        },
-        "wheels": {
-          "hex": "#27272A",
-          "finish": "matte"
-        }
-      },
-      "mount_anchors": {
-        "exhaust": [
-          0.26,
-          0.34,
-          -0.65
-        ],
-        "mirrors": [
-          0.0,
-          1.08,
-          0.52
-        ],
-        "visor": [
-          0.0,
-          1.06,
-          0.64
-        ]
+        "body_main": { "hex": "#1D2E48", "finish": "matte" },
+        "roof": { "hex": "#17191E", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#B92B27", "finish": "gloss" }
       }
     }
   ]

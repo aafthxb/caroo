@@ -2,7 +2,6 @@ package com.caroo.vehiclestudio.ui.screens.capture
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,10 +9,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,23 +56,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.caroo.vehiclestudio.ui.theme.AccentPrimary
-import com.caroo.vehiclestudio.ui.theme.AccentTrack
-import com.caroo.vehiclestudio.ui.theme.BorderSubtle
-import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.OnAccent
-import com.caroo.vehiclestudio.ui.theme.SurfaceGlass
-import com.caroo.vehiclestudio.ui.theme.SurfaceGlassFallback
-import com.caroo.vehiclestudio.ui.theme.TextMuted
-import com.caroo.vehiclestudio.ui.theme.TextPrimary
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
-import dev.chrisbanes.haze.hazeChild
+import com.caroo.vehiclestudio.ui.theme.CarooSpacing
+import com.caroo.vehiclestudio.ui.theme.CycloramaLitCenter
+import com.caroo.vehiclestudio.ui.theme.ErrorColor
+import com.caroo.vehiclestudio.ui.theme.OnPrimary
+import com.caroo.vehiclestudio.ui.theme.OnSurface
+import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
+import com.caroo.vehiclestudio.ui.theme.Outline
+import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.tabularNums
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -88,8 +82,7 @@ fun CaptureHudScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val hazeState = remember { HazeState() }
-    val glassBg = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SurfaceGlass else SurfaceGlassFallback
+    val pillBg = SurfaceContainerHigh.copy(alpha = 0.92f)
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -114,7 +107,7 @@ fun CaptureHudScreen(
     var isRecording by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var showReviewSheet by remember { mutableStateOf(false) }
-    var lastDurationSec by remember { mutableStateOf(45) }
+    var lastDurationSec by remember { mutableIntStateOf(45) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -125,7 +118,6 @@ fun CaptureHudScreen(
         }
     }
 
-    // 45s radial progress timer while recording
     LaunchedEffect(isRecording) {
         if (!isRecording) return@LaunchedEffect
         progress = 0f
@@ -145,23 +137,19 @@ fun CaptureHudScreen(
     }
 
     val guidanceBanner = when {
-        isRecording && progress < 0.35f -> "Move slowly around the front fender • Keep steady"
-        isRecording && progress < 0.7f -> "Continue past the rear quarter • Avoid glare"
-        isRecording -> "Closing 360° loop • Almost done"
-        else -> "Center your ${vehicleType} inside the outline & walk 360° (45–60s)"
+        isRecording && progress < 0.35f -> "Move slowly around the front fender"
+        isRecording && progress < 0.7f -> "Continue past the rear quarter"
+        isRecording -> "Closing 360° loop"
+        else -> "Center your $vehicleType inside the guide and walk 360°"
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasBg)
+            .background(ObsidianSurface)
     ) {
         // CameraX Preview or Dark Studio Viewfinder Fallback
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .haze(state = hazeState)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             if (hasCameraPermission) {
                 AndroidView(
                     factory = { ctx ->
@@ -188,13 +176,12 @@ fun CaptureHudScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Studio wireframe camera fallback for emulators / denied permission
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.radialGradient(
-                                colors = listOf(Color(0xFF151C28), CanvasBg),
+                                colors = listOf(CycloramaLitCenter, ObsidianSurface),
                                 radius = 900f
                             )
                         )
@@ -204,7 +191,7 @@ fun CaptureHudScreen(
                         var x = 0f
                         while (x < size.width) {
                             drawLine(
-                                color = BorderSubtle.copy(alpha = 0.4f),
+                                color = Outline.copy(alpha = 0.4f),
                                 start = Offset(x, 0f),
                                 end = Offset(x, size.height),
                                 strokeWidth = 1f
@@ -214,7 +201,7 @@ fun CaptureHudScreen(
                         var y = 0f
                         while (y < size.height) {
                             drawLine(
-                                color = BorderSubtle.copy(alpha = 0.4f),
+                                color = Outline.copy(alpha = 0.4f),
                                 start = Offset(0f, y),
                                 end = Offset(size.width, y),
                                 strokeWidth = 1f
@@ -223,10 +210,9 @@ fun CaptureHudScreen(
                         }
                     }
                     Text(
-                        text = "SIMULATED VIEWFINDER • GRANT CAMERA FOR LIVE FEED",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted,
+                        text = "Simulated viewfinder — grant camera for live feed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant,
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(top = 240.dp)
@@ -234,7 +220,6 @@ fun CaptureHudScreen(
                 }
             }
 
-            // Translucent Vehicle Silhouette Guide Overlay
             CaptureSilhouetteGuide(
                 vehicleType = vehicleType,
                 isRecording = isRecording,
@@ -245,44 +230,42 @@ fun CaptureHudScreen(
             )
         }
 
-        // Top Floating Glass Bar + Single-line Guidance Banner
+        // Top Floating Tonal Controls (no blur / no haze)
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = CarooSpacing.lg, vertical = CarooSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Close
-                Surface(
-                    shape = CircleShape,
-                    color = glassBg,
-                    border = BorderStroke(1.dp, BorderSubtle),
+                Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .hazeChild(state = hazeState)
-                        .clickable(onClick = onClose)
+                        .background(pillBg)
+                        .clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close capture", tint = TextPrimary)
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close capture",
+                        tint = OnSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
 
-                // Car | Bike Toggle
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(glassBg)
-                        .border(1.dp, BorderSubtle, CircleShape)
-                        .hazeChild(state = hazeState)
-                        .padding(3.dp)
+                        .background(pillBg)
+                        .padding(CarooSpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
                 ) {
                     listOf(
                         Triple("car", "Car", Icons.Rounded.DirectionsCar),
@@ -292,101 +275,90 @@ fun CaptureHudScreen(
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (active) AccentPrimary else Color.Transparent)
+                                .background(if (active) Primary else Color.Transparent)
                                 .clickable(enabled = !isRecording) { vehicleType = type }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = CarooSpacing.md, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = if (active) OnAccent else TextMuted,
-                                modifier = Modifier.size(15.dp)
+                                tint = if (active) OnPrimary else OnSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (active) OnAccent else TextMuted
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) OnPrimary else OnSurfaceVariant
                             )
                         }
                     }
                 }
 
-                // Gallery Upload button
-                Surface(
-                    shape = CircleShape,
-                    color = glassBg,
-                    border = BorderStroke(1.dp, BorderSubtle),
+                Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .hazeChild(state = hazeState)
+                        .background(pillBg)
                         .clickable {
                             galleryLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
                             )
                         }
+                        .padding(horizontal = CarooSpacing.md, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Rounded.PhotoLibrary,
-                            contentDescription = "Gallery Upload",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Gallery",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextPrimary
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = "Gallery Upload",
+                        tint = OnSurface,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Gallery",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OnSurface
+                    )
                 }
             }
 
-            // Single-line Guidance Banner
             Surface(
                 shape = CircleShape,
-                color = glassBg,
-                border = BorderStroke(1.dp, if (isRecording) AccentPrimary.copy(alpha = 0.6f) else BorderSubtle),
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .hazeChild(state = hazeState)
+                color = pillBg,
+                tonalElevation = 0.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
                     text = guidanceBanner,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextPrimary,
+                    color = OnSurface,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = CarooSpacing.lg, vertical = CarooSpacing.sm)
                 )
             }
         }
 
-        // Bottom Shutter with 45–60s Radial Progress Ring
+        // Bottom Shutter with Radial Progress Ring
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 26.dp),
+                .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = if (isRecording) {
                     val elapsed = (progress * MAX_CAPTURE_SECONDS).roundToInt()
-                    "REC • ${elapsed}s / ${MAX_CAPTURE_SECONDS}s  (TAP TO FINISH)"
+                    "Recording ${elapsed}s / ${MAX_CAPTURE_SECONDS}s"
                 } else {
-                    "TAP SHUTTER TO START 360° SCAN"
+                    "Tap shutter to start 360° scan"
                 },
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 11.sp,
-                color = if (isRecording) AccentTrack else TextMuted
+                style = MaterialTheme.typography.labelSmall.tabularNums(),
+                color = if (isRecording) Primary else OnSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(CarooSpacing.lg))
 
             Box(
                 modifier = Modifier
@@ -404,12 +376,12 @@ fun CaptureHudScreen(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = BorderSubtle,
+                        color = Outline,
                         style = Stroke(width = 6.dp.toPx())
                     )
                     if (isRecording || progress > 0f) {
                         drawArc(
-                            color = AccentPrimary,
+                            color = Primary,
                             startAngle = -90f,
                             sweepAngle = 360f * progress,
                             useCenter = false,
@@ -424,7 +396,7 @@ fun CaptureHudScreen(
                     modifier = Modifier
                         .size(if (isRecording) 34.dp else 64.dp)
                         .clip(if (isRecording) RoundedCornerShape(10.dp) else CircleShape)
-                        .background(if (isRecording) AccentTrack else TextPrimary)
+                        .background(if (isRecording) ErrorColor else OnSurface)
                 )
             }
         }
@@ -453,7 +425,7 @@ private fun CaptureSilhouetteGuide(
     isRecording: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val strokeColor = if (isRecording) AccentPrimary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.55f)
+    val strokeColor = if (isRecording) Primary.copy(alpha = 0.85f) else OnSurface.copy(alpha = 0.55f)
     val dash = PathEffect.dashPathEffect(floatArrayOf(18f, 14f), 0f)
 
     Canvas(modifier = modifier) {

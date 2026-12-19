@@ -2,49 +2,38 @@ package com.caroo.vehiclestudio.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Canonical Caroo — Architectural Automotive Dark palette (caroo_design_system.md)
-val Surface = Color(0xFF07080A)
-val SurfaceContainerLow = Color(0xFF0B0D11)
-val SurfaceContainer = Color(0xFF0F1115)
-val SurfaceContainerHigh = Color(0xFF171A20)
-val OnSurface = Color(0xFFF8FAFC)
-val OnSurfaceVariant = Color(0xFF919093)
-val OnSurfaceMuted = Color(0xFF77777A)
-val Primary = Color(0xFFF8FAFC)
-val OnPrimary = Color(0xFF07080A)
-val Secondary = Color(0xFF171A20)
-val OnSecondary = Color(0xFFF8FAFC)
-val Outline = Color(0xFF2D3133)
-val OutlineVariant = Color(0xFF1F2229)
-val ErrorColor = Color(0xFFFF5449)
-val OnError = Color(0xFF07080A)
+// Canonical CAROO Studio — Material 3 Expressive Dark palette (caroo_design_system.md)
+val Primary = Color(0xFFD4E4F7)
+val OnPrimary = Color(0xFF0F1115)
+val Secondary = Color(0xFF9AA0A8)
+val OnSecondary = Color(0xFF0F1115)
+val SecondaryContainer = Color(0xFF2B394A)
+val OnSecondaryContainer = Color(0xFFD4E4F7)
 
-// Legacy aliases — mirrored 1:1 with web/src/app/globals.css
-val CanvasBg = Surface
-val SurfaceCard = SurfaceContainer
-val SurfaceElevated = SurfaceContainerHigh
-val SurfaceGlass = Color(0xEB0F1115)
-val SurfaceGlassFallback = Color(0xF50F1115)
-val BorderSubtle = OutlineVariant
-val BorderStrong = Outline
-val SpecularTop = Color(0x0FFFFFFF)
+val Surface = Color(0xFF0F1115)
+val OnSurface = Color(0xFFF1F3F5)
+val OnSurfaceVariant = Color(0xFF9AA0A8)
 
-// Primary CTA: stark white with obsidian text (strictly monochrome)
-val AccentPrimary = Primary
-val OnAccent = OnPrimary
+val SurfaceContainerLowest = Color(0xFF0F1115)
+val SurfaceContainerLow = Color(0xFF181B21)
+val SurfaceContainer = Color(0xFF181B21)
+val SurfaceContainerMid = Color(0xFF1C2027)
+val SurfaceContainerHigh = Color(0xFF21252D)
+val SurfaceContainerHighest = Color(0xFF2B394A)
 
-// Semantic dots only
-val StatusReady = Color(0xFF10B981)
-val StatusWarn = Color(0xFFF59E0B)
-val StatusError = ErrorColor
-val AccentTrack = StatusError
+// Internal list dividers only — zero 1px wireframe card borders
+val Outline = Color(0xFF2A2F38)
+val OutlineVariant = Color(0xFF21252D)
 
-val TextPrimary = OnSurface
-val TextSecondary = OnSurfaceVariant
-val TextTelemetry = OnSurfaceMuted
-val TextMuted = OnSurfaceVariant
+// Muted error tone only (no neon accents)
+val ErrorColor = Color(0xFFE57373)
+val OnError = Color(0xFF0F1115)
 
-fun parseHexColor(hex: String, fallback: Color = TextSecondary): Color {
+// Cyclorama stage lighting stops (3D Studio)
+val CycloramaLitCenter = Color(0xFF1C2027)
+val CycloramaDimCenter = Color(0xFF14171D)
+
+fun parseHexColor(hex: String, fallback: Color = OnSurfaceVariant): Color {
     return try {
         val cleaned = hex.trim().removePrefix("#")
         when (cleaned.length) {

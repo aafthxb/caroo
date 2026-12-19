@@ -24,7 +24,10 @@ sealed interface DownloadState {
         val totalBytes: Long,
         val percent: Int
     ) : DownloadState
-    data class ReadyToInstall(val apkFile: File) : DownloadState
+    data class ReadyToInstall(
+        val apkFile: File?,
+        val isSimulated: Boolean = false
+    ) : DownloadState
     data object SimulatedComplete : DownloadState
     data class Error(val message: String) : DownloadState
 }
@@ -40,7 +43,7 @@ object ApkDownloader {
 
     fun downloadApk(context: Context, release: ReleaseUpdateInfo): Flow<DownloadState> = flow {
         if (release.isSimulatedPreview) {
-            val total = if (release.apkSizeBytes > 0L) release.apkSizeBytes else 28L * 1024L * 1024L
+            val total = if (release.apkSizeBytes > 0L) release.apkSizeBytes else 18_400_000L
             val steps = 20
             for (i in 1..steps) {
                 delay(110L)
@@ -53,7 +56,7 @@ object ApkDownloader {
                     )
                 )
             }
-            emit(DownloadState.SimulatedComplete)
+            emit(DownloadState.ReadyToInstall(apkFile = null, isSimulated = true))
             return@flow
         }
 

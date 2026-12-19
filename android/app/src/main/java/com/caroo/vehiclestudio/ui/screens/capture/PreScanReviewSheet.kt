@@ -1,14 +1,13 @@
 package com.caroo.vehiclestudio.ui.screens.capture
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -46,24 +42,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.caroo.vehiclestudio.data.model.bodyStyleLabel
-import com.caroo.vehiclestudio.ui.theme.AccentPrimary
-import com.caroo.vehiclestudio.ui.theme.BorderSubtle
-import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.OnAccent
-import com.caroo.vehiclestudio.ui.theme.StatusReady
-import com.caroo.vehiclestudio.ui.theme.StatusWarn
-import com.caroo.vehiclestudio.ui.theme.SurfaceCard
-import com.caroo.vehiclestudio.ui.theme.TextMuted
-import com.caroo.vehiclestudio.ui.theme.TextPrimary
-
-private data class QualityChip(val label: String, val state: String, val color: Color)
+import com.caroo.vehiclestudio.ui.theme.CarooSpacing
+import com.caroo.vehiclestudio.ui.theme.OnPrimary
+import com.caroo.vehiclestudio.ui.theme.OnSecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.OnSurface
+import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
+import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
+import com.caroo.vehiclestudio.ui.theme.tabularNums
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -76,15 +68,15 @@ fun PreScanReviewSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val makeOptions = remember(vehicleType) {
-        if (vehicleType == "car") listOf("Maruti Suzuki", "Honda", "Hyundai", "Toyota")
+        if (vehicleType == "car") listOf("Porsche", "Audi", "BMW", "Honda", "Lamborghini")
         else listOf("Yamaha", "Royal Enfield", "KTM", "Honda")
     }
     val modelOptions = remember(vehicleType) {
-        if (vehicleType == "car") listOf("Wagon R", "Civic Type R", "Creta", "GR86")
+        if (vehicleType == "car") listOf("911 GT3 RS", "R8 V10", "M4 CSL", "Civic Type R", "Urus Performante")
         else listOf("MT-15", "R15M", "Classic 350", "Duke 250")
     }
     val styleOptions = remember(vehicleType) {
-        if (vehicleType == "car") listOf("hatchback", "sedan", "suv", "coupe")
+        if (vehicleType == "car") listOf("coupe", "sedan", "hatchback", "suv")
         else listOf("street_bike", "sport_bike", "cruiser")
     }
 
@@ -94,224 +86,176 @@ fun PreScanReviewSheet(
     var isEditing by remember { mutableStateOf(false) }
 
     val keyframes = remember { listOf("0°", "60°", "120°", "180°", "240°", "300°") }
-    val confidence = if (vehicleType == "car") 0.94 else 0.91
-
-    val qualityChips = remember {
+    val confidence = if (vehicleType == "car") 0.96 else 0.91
+    val qualityChecks = remember {
         listOf(
-            QualityChip("Lighting", "Good", StatusReady),
-            QualityChip("Framing", "Good", StatusReady),
-            QualityChip("Stability", "Fair", StatusWarn),
-            QualityChip("Background", "Good", StatusReady)
+            "Lighting: Good",
+            "Framing: Good",
+            "Stability: Fair",
+            "Background: Good"
         )
     }
 
     ModalBottomSheet(
         onDismissRequest = onRetake,
         sheetState = sheetState,
-        containerColor = SurfaceCard,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        containerColor = SurfaceContainerHigh,
+        contentColor = OnSurface,
+        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = CarooSpacing.md, bottom = CarooSpacing.sm)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 26.dp)
+                .padding(horizontal = CarooSpacing.xl)
+                .padding(bottom = CarooSpacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)) {
                     Text(
-                        text = "AI Pre-Scan Review",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextPrimary
+                        text = "Pre-Scan Review",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = OnSurface
                     )
                     Text(
-                        text = "CAPTURE DURATION • ${captureSeconds}s • 6 KEYFRAMES",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = StatusReady.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, StatusReady.copy(alpha = 0.45f))
-                ) {
-                    Text(
-                        text = "READY",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = StatusReady,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = "${captureSeconds}s capture / 6 keyframes",
+                        style = MaterialTheme.typography.bodySmall.tabularNums(),
+                        color = OnSurfaceVariant
                     )
                 }
+                Text(
+                    text = "Ready",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Primary
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Horizontal Strip of 6 Mock Keyframes
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CarooSpacing.sm)) {
                 items(keyframes) { angle ->
-                    Box(
-                        modifier = Modifier
-                            .size(width = 78.dp, height = 56.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color(0xFF1A2232), CanvasBg)
-                                )
-                            )
-                            .border(1.dp, BorderSubtle, RoundedCornerShape(10.dp))
-                            .padding(6.dp)
+                    Surface(
+                        color = SurfaceContainerLow,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(width = 72.dp, height = 52.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(width = 40.dp, height = 18.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .border(1.dp, AccentPrimary.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                        )
-                        Text(
-                            text = angle,
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            color = TextPrimary,
-                            modifier = Modifier.align(Alignment.BottomStart)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 4 Traffic-Light Quality Chips
-            Text(
-                text = "CAPTURE QUALITY CHECKS",
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.sp,
-                color = TextMuted
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                qualityChips.forEach { chip ->
-                    Surface(
-                        shape = CircleShape,
-                        color = chip.color.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, chip.color.copy(alpha = 0.4f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .fillMaxWidth()
+                                .padding(CarooSpacing.sm)
                         ) {
-                            Icon(
-                                imageVector = if (chip.color == StatusReady) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                                contentDescription = null,
-                                tint = chip.color,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "${chip.label}: ${chip.state}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = chip.color
+                                text = angle,
+                                style = MaterialTheme.typography.labelSmall.tabularNums(),
+                                color = OnSurface,
+                                modifier = Modifier.align(Alignment.BottomStart)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)) {
+                Text(
+                    text = "Capture Quality",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CarooSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+                ) {
+                    qualityChecks.forEach { label ->
+                        Surface(
+                            color = SurfaceContainerLow,
+                            shape = CircleShape
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnSurface,
+                                modifier = Modifier.padding(
+                                    horizontal = CarooSpacing.md,
+                                    vertical = CarooSpacing.xs
+                                )
+                            )
+                        }
+                    }
+                }
+            }
 
-            // Detected Vehicle Card + One-Tap Edit / Override
             Surface(
+                color = SurfaceContainerLow,
                 shape = RoundedCornerShape(16.dp),
-                color = CanvasBg,
-                border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(
+                    modifier = Modifier.padding(CarooSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = AccentPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "DETECTED VEHICLE",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = AccentPrimary
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = StatusReady.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, StatusReady.copy(alpha = 0.4f))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
                         ) {
-                            Text(
-                                text = "${(confidence * 100).toInt()}% MATCH",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = StatusReady,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "$selectedMake $selectedModel",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary
+                                color = OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${bodyStyleLabel(selectedStyle).uppercase()} • ${vehicleType.uppercase()}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = TextMuted
+                                text = "${bodyStyleLabel(selectedStyle)} / ${(confidence * 100).roundToInt()}% match",
+                                style = MaterialTheme.typography.bodySmall.tabularNums(),
+                                color = OnSurfaceVariant
                             )
                         }
-                        TextButton(onClick = { isEditing = !isEditing }) {
-                            Icon(
-                                Icons.Rounded.Edit,
-                                contentDescription = null,
-                                tint = AccentPrimary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (isEditing) "Done" else "Edit",
-                                color = AccentPrimary,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isEditing) SecondaryContainer else SurfaceContainerHigh)
+                                .clickable { isEditing = !isEditing }
+                                .padding(horizontal = CarooSpacing.md, vertical = CarooSpacing.sm)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "Edit vehicle",
+                                    tint = if (isEditing) OnSecondaryContainer else OnSurface,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = if (isEditing) "Done" else "Edit",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isEditing) OnSecondaryContainer else OnSurface
+                                )
+                            }
                         }
                     }
 
                     if (isEditing) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(CarooSpacing.sm)) {
                             OverrideDropdown(
                                 label = "Make",
                                 selected = selectedMake,
@@ -327,7 +271,6 @@ fun PreScanReviewSheet(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
                         OverrideDropdown(
                             label = "Body Style",
                             selected = bodyStyleLabel(selectedStyle),
@@ -342,35 +285,38 @@ fun PreScanReviewSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    onStartReconstruction(selectedMake, selectedModel, selectedStyle, confidence)
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentPrimary,
-                    contentColor = OnAccent
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
             ) {
-                Text(
-                    text = "Start 3D Reconstruction",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = OnAccent
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            TextButton(
-                onClick = onRetake,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text("Retake 360° Walk-Around", color = TextMuted)
+                Button(
+                    onClick = {
+                        onStartReconstruction(selectedMake, selectedModel, selectedStyle, confidence)
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Primary,
+                        contentColor = OnPrimary
+                    ),
+                    contentPadding = PaddingValues(vertical = CarooSpacing.md),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Start 3D Reconstruction",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                TextButton(
+                    onClick = onRetake,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.textButtonColors(contentColor = OnSurfaceVariant)
+                ) {
+                    Text(
+                        text = "Retake 360° Walk-Around",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }
@@ -388,9 +334,8 @@ private fun OverrideDropdown(
 
     Box(modifier = modifier) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = SurfaceCard,
-            border = BorderStroke(1.dp, BorderSubtle),
+            color = SurfaceContainerHigh,
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = true }
@@ -398,40 +343,47 @@ private fun OverrideDropdown(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                    .padding(horizontal = CarooSpacing.md, vertical = CarooSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = label.uppercase(),
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 9.sp,
-                        color = TextMuted
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant
                     )
                     Text(
                         text = selected,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextPrimary,
-                        maxLines = 1
+                        style = MaterialTheme.typography.labelLarge,
+                        color = OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(CarooSpacing.xs))
                 Icon(
-                    Icons.Rounded.KeyboardArrowDown,
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = TextMuted,
-                    modifier = Modifier.size(16.dp)
+                    tint = OnSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = SurfaceCard
+            containerColor = SurfaceContainerHigh
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option, color = TextPrimary) },
+                    text = {
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnSurface
+                        )
+                    },
                     onClick = {
                         onSelect(option)
                         expanded = false

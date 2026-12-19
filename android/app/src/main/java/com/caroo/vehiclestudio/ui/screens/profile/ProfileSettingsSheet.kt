@@ -1,20 +1,19 @@
 package com.caroo.vehiclestudio.ui.screens.profile
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,26 +26,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Logout
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Straighten
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -59,38 +47,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.data.model.GarageUser
-import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.OnAccent
+import com.caroo.vehiclestudio.ui.theme.CarooMotion
+import com.caroo.vehiclestudio.ui.theme.CarooSpacing
+import com.caroo.vehiclestudio.ui.theme.CarooTheme
+import com.caroo.vehiclestudio.ui.theme.OnPrimary
+import com.caroo.vehiclestudio.ui.theme.OnSecondaryContainer
 import com.caroo.vehiclestudio.ui.theme.OnSurface
-import com.caroo.vehiclestudio.ui.theme.OnSurfaceMuted
 import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
 import com.caroo.vehiclestudio.ui.theme.Outline
-import com.caroo.vehiclestudio.ui.theme.OutlineVariant
 import com.caroo.vehiclestudio.ui.theme.Primary
-import com.caroo.vehiclestudio.ui.theme.SpaceGroteskFamily
-import com.caroo.vehiclestudio.ui.theme.StatusError
-import com.caroo.vehiclestudio.ui.theme.StatusReady
-import com.caroo.vehiclestudio.ui.theme.SurfaceContainer
+import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHighest
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
+import com.caroo.vehiclestudio.ui.theme.tabularNums
 
 private const val MAX_GARAGE_SLOTS = 12
 
 private fun profileInitials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return when {
-        parts.isEmpty() -> "C"
-        parts.size == 1 -> parts[0].take(1).uppercase()
+        parts.isEmpty() -> "AK"
+        parts.size == 1 -> parts[0].take(2).uppercase()
         else -> "${parts.first().first()}${parts.last().first()}".uppercase()
     }
 }
@@ -99,620 +82,541 @@ private fun profileInitials(name: String): String {
 @Composable
 fun ProfileSettingsSheet(
     user: GarageUser,
-    customizerBaseUrl: String,
-    previousTabLabel: String = "Home",
-    savedBuildsCount: Int = 0,
-    myScansCount: Int = 0,
-    usedGarageSlots: Int = savedBuildsCount,
-    onOpenGarageBuilds: () -> Unit = {},
-    onOpenGarageScans: () -> Unit = {},
-    onCheckForUpdates: () -> Unit = {},
-    onSaveBaseUrl: (String) -> Unit,
+    savedBuildsCount: Int,
+    myScansCount: Int,
+    usedGarageSlots: Int,
+    studioLightingEnabled: Boolean,
+    useMetricUnits: Boolean,
+    wireframeOverlayEnabled: Boolean,
+    onToggleStudioLighting: (Boolean) -> Unit,
+    onSelectMetricUnits: (Boolean) -> Unit,
+    onToggleWireframeOverlay: (Boolean) -> Unit,
+    onOpenGarageBuilds: () -> Unit,
+    onOpenGarageScans: () -> Unit,
+    onCheckForUpdates: () -> Unit,
     onPreviewUpdateGate: () -> Unit,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var urlDraft by remember(customizerBaseUrl) { mutableStateOf(customizerBaseUrl) }
-    var studioLighting by remember { mutableStateOf("obsidian") }
-    var measurementUnits by remember { mutableStateOf("metric") }
-    var devOptionsExpanded by remember { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (devOptionsExpanded) 180f else 0f,
-        animationSpec = tween(180),
-        label = "dev_options_chevron"
-    )
-    val initials = remember(user.displayName) { profileInitials(user.displayName) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = CanvasBg,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        containerColor = SurfaceContainerHigh,
+        contentColor = OnSurface,
+        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = CarooSpacing.md, bottom = CarooSpacing.sm)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
+            )
+        }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // Top Back Header Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = SurfaceContainer,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier.clickable(onClick = onDismiss)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to $previousTabLabel",
-                            tint = OnSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = previousTabLabel,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = OnSurface
-                        )
-                    }
-                }
+        AccountSettingsContent(
+            user = user,
+            savedBuildsCount = savedBuildsCount,
+            myScansCount = myScansCount,
+            usedGarageSlots = usedGarageSlots,
+            studioLightingEnabled = studioLightingEnabled,
+            useMetricUnits = useMetricUnits,
+            wireframeOverlayEnabled = wireframeOverlayEnabled,
+            onToggleStudioLighting = onToggleStudioLighting,
+            onSelectMetricUnits = onSelectMetricUnits,
+            onToggleWireframeOverlay = onToggleWireframeOverlay,
+            onOpenGarageBuilds = onOpenGarageBuilds,
+            onOpenGarageScans = onOpenGarageScans,
+            onCheckForUpdates = onCheckForUpdates,
+            onPreviewUpdateGate = onPreviewUpdateGate,
+            onSignOut = onSignOut,
+            onBack = onDismiss
+        )
+    }
+}
 
+@Composable
+internal fun AccountSettingsContent(
+    user: GarageUser,
+    savedBuildsCount: Int,
+    myScansCount: Int,
+    usedGarageSlots: Int,
+    studioLightingEnabled: Boolean,
+    useMetricUnits: Boolean,
+    wireframeOverlayEnabled: Boolean,
+    onToggleStudioLighting: (Boolean) -> Unit,
+    onSelectMetricUnits: (Boolean) -> Unit,
+    onToggleWireframeOverlay: (Boolean) -> Unit,
+    onOpenGarageBuilds: () -> Unit,
+    onOpenGarageScans: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onPreviewUpdateGate: () -> Unit,
+    onSignOut: () -> Unit,
+    onBack: () -> Unit
+) {
+    // Developer Options stays collapsed by default (caroo_design_system / account_settings)
+    var developerExpanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (developerExpanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 150),
+        label = "dev_options_chevron"
+    )
+    val initials = remember(user.displayName) { profileInitials(user.displayName) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = CarooSpacing.xl)
+            .padding(top = CarooSpacing.sm, bottom = CarooSpacing.xxxl),
+        verticalArrangement = Arrangement.spacedBy(CarooSpacing.xxl)
+    ) {
+        // Header: Back Arrow + Account Title + Version
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceContainerLow)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = OnSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Text(
-                    text = "ACCOUNT",
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = OnSurfaceMuted
+                    text = "Account",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnSurface
                 )
             }
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.bodySmall.tabularNums(),
+                color = OnSurfaceVariant
+            )
+        }
 
-            // Profile Header Card
+        // Tonal Profile Block
+        Surface(
+            color = SurfaceContainerLow,
+            shape = RoundedCornerShape(16.dp),
+            tonalElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(CarooSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(SecondaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OnSecondaryContainer
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)) {
+                    Text(
+                        text = user.displayName,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = user.email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // 3-Column Stat Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
+        ) {
+            AccountStatTile(
+                value = savedBuildsCount.toString(),
+                label = "Saved Builds",
+                onClick = onOpenGarageBuilds,
+                modifier = Modifier.weight(1f)
+            )
+            AccountStatTile(
+                value = myScansCount.toString(),
+                label = "360° Scans",
+                onClick = onOpenGarageScans,
+                modifier = Modifier.weight(1f)
+            )
+            AccountStatTile(
+                value = "${usedGarageSlots.coerceAtMost(MAX_GARAGE_SLOTS)}/$MAX_GARAGE_SLOTS",
+                label = "Garage Slots",
+                onClick = onOpenGarageBuilds,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Preferences
+        Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)) {
+            Text(
+                text = "Preferences",
+                style = MaterialTheme.typography.labelSmall,
+                color = OnSurfaceVariant,
+                modifier = Modifier.padding(horizontal = CarooSpacing.xs)
+            )
+
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = SurfaceContainer,
-                border = BorderStroke(1.dp, OutlineVariant),
+                color = SurfaceContainerLow,
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = SurfaceContainerHigh,
-                        border = BorderStroke(1.dp, Outline),
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = initials,
-                                fontFamily = SpaceGroteskFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 18.sp,
-                                letterSpacing = 0.5.sp,
-                                color = OnSurface
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = user.displayName,
-                            fontFamily = SpaceGroteskFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            letterSpacing = (-0.4).sp,
-                            color = OnSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = user.email,
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 12.sp,
-                            color = OnSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = SurfaceContainerHigh,
-                            border = BorderStroke(1.dp, OutlineVariant)
-                        ) {
-                            Text(
-                                text = "LOCAL DEMO",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 10.sp,
-                                color = OnSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Quick Stats Row (3 equal columns)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                AccountStatCard(
-                    value = savedBuildsCount.toString(),
-                    label = "SAVED BUILDS",
-                    onClick = onOpenGarageBuilds,
-                    modifier = Modifier.weight(1f)
-                )
-                AccountStatCard(
-                    value = myScansCount.toString(),
-                    label = "360° SCANS",
-                    onClick = onOpenGarageScans,
-                    modifier = Modifier.weight(1f)
-                )
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceContainer,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onOpenGarageBuilds)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(
-                                    SpanStyle(
-                                        fontFamily = SpaceGroteskFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 20.sp,
-                                        letterSpacing = (-0.4).sp,
-                                        color = OnSurface
-                                    )
-                                ) {
-                                    append(usedGarageSlots.toString())
-                                }
-                                withStyle(
-                                    SpanStyle(
-                                        fontFamily = SpaceGroteskFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 13.sp,
-                                        color = OnSurfaceMuted
-                                    )
-                                ) {
-                                    append("/$MAX_GARAGE_SLOTS")
-                                }
-                            },
-                            lineHeight = 24.sp,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "GARAGE SLOTS",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            color = OnSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            // Preferences Section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "PREFERENCES",
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = OnSurfaceMuted
-                )
-
-                // Default Studio Lighting
-                AccountPreferenceRow(
-                    icon = Icons.Rounded.Contrast,
-                    label = "Default Studio Lighting",
-                    onClick = {
-                        studioLighting = if (studioLighting == "obsidian") "neutral" else "obsidian"
-                    },
-                    trailing = {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = SurfaceContainerHigh,
-                            border = BorderStroke(1.dp, Outline)
-                        ) {
-                            Text(
-                                text = if (studioLighting == "obsidian") "Dark Obsidian" else "Neutral Studio",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                color = OnSurface,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                )
-
-                // Measurement Units
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceContainer,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Studio Lighting Switch
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Straighten,
-                                contentDescription = null,
-                                tint = OnSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
+                        Text(
+                            text = "Studio Lighting",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Switch(
+                            checked = studioLightingEnabled,
+                            onCheckedChange = onToggleStudioLighting,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = OnPrimary,
+                                checkedTrackColor = Primary,
+                                checkedBorderColor = Color.Transparent,
+                                uncheckedThumbColor = OnSurfaceVariant,
+                                uncheckedTrackColor = SurfaceContainerHighest,
+                                uncheckedBorderColor = Color.Transparent
                             )
-                            Text(
-                                text = "Measurement Units",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = OnSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        )
+                    }
 
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = CanvasBg,
-                            border = BorderStroke(1.dp, OutlineVariant)
+                    HorizontalDivider(thickness = 1.dp, color = Outline)
+
+                    // Units Segmented Pill Toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Units",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(SurfaceContainerHigh)
+                                .padding(CarooSpacing.xs),
+                            horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                listOf("metric" to "Metric", "imperial" to "Imperial").forEach { (id, label) ->
-                                    val active = measurementUnits == id
-                                    Surface(
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = if (active) Primary else Color.Transparent,
-                                        modifier = Modifier.clickable { measurementUnits = id }
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = if (active) OnAccent else OnSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
+                            listOf(true to "Metric", false to "Imperial").forEach { (isMetric, label) ->
+                                val active = useMetricUnits == isMetric
+                                val bg by animateColorAsState(
+                                    targetValue = if (active) SecondaryContainer else Color.Transparent,
+                                    animationSpec = CarooMotion.ColorStateTween,
+                                    label = "unit_toggle_bg"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(bg)
+                                        .clickable { onSelectMetricUnits(isMetric) }
+                                        .padding(horizontal = CarooSpacing.md, vertical = CarooSpacing.xs)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (active) OnSecondaryContainer else OnSurfaceVariant
+                                    )
                                 }
                             }
                         }
                     }
+
+                    HorizontalDivider(thickness = 1.dp, color = Outline)
+
+                    // Offline Studio Mode Status (plain text, zero green dots)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Studio Mode",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Text(
+                            text = "Offline Ready",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnSurfaceVariant
+                        )
+                    }
                 }
-
-                // WebView / Bridge Status
-                AccountPreferenceRow(
-                    icon = Icons.Rounded.Smartphone,
-                    label = "WebView / Bridge Status",
-                    onClick = null,
-                    trailing = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(StatusReady)
-                            )
-                            Text(
-                                text = "ANDROID BRIDGE",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                color = OnSurface
-                            )
-                        }
-                    }
-                )
             }
+        }
 
-            // App & Updates Section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "APP & UPDATES",
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = OnSurfaceMuted
-                )
+        // App & Updates + Collapsible Developer Options
+        Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)) {
+            Text(
+                text = "App & Updates",
+                style = MaterialTheme.typography.labelSmall,
+                color = OnSurfaceVariant,
+                modifier = Modifier.padding(horizontal = CarooSpacing.xs)
+            )
 
-                // App Version
-                AccountPreferenceRow(
-                    icon = Icons.Rounded.Layers,
-                    label = "App Version",
-                    onClick = null,
-                    trailing = {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = SurfaceContainerHigh,
-                            border = BorderStroke(1.dp, OutlineVariant)
-                        ) {
-                            Text(
-                                text = "v${BuildConfig.VERSION_NAME}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                color = OnSurface,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
+            Surface(
+                color = SurfaceContainerLow,
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Version",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Text(
+                            text = BuildConfig.VERSION_NAME,
+                            style = MaterialTheme.typography.bodyMedium.tabularNums(),
+                            color = OnSurfaceVariant
+                        )
                     }
-                )
 
-                // Check for Updates
-                AccountPreferenceRow(
-                    icon = Icons.Rounded.Refresh,
-                    label = "Check for Updates",
-                    onClick = onCheckForUpdates,
-                    trailing = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "CHECK",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                color = OnSurfaceVariant
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = OnSurfaceMuted,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
+                    HorizontalDivider(thickness = 1.dp, color = Outline)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onCheckForUpdates)
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Check for Updates",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = OnSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                )
 
-                // Collapsible Developer Options (closed by default)
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceContainer,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
+                    HorizontalDivider(thickness = 1.dp, color = Outline)
+
+                    // Collapsible Developer Options (collapsed by default)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { developerExpanded = !developerExpanded }
+                            .padding(CarooSpacing.lg),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Developer Options",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnSurface
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ExpandMore,
+                            contentDescription = if (developerExpanded) "Collapse Developer Options" else "Expand Developer Options",
+                            tint = OnSurfaceVariant,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { devOptionsExpanded = !devOptionsExpanded }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Code,
-                                contentDescription = null,
-                                tint = OnSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Developer Options",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = OnSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = SurfaceContainerHigh,
-                                border = BorderStroke(1.dp, OutlineVariant)
-                            ) {
-                                Text(
-                                    text = "DEV",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 9.sp,
-                                    color = OnSurfaceMuted,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ExpandMore,
-                                contentDescription = if (devOptionsExpanded) "Collapse" else "Expand",
-                                tint = OnSurfaceVariant,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .rotate(chevronRotation)
-                            )
-                        }
+                                .size(20.dp)
+                                .rotate(chevronRotation)
+                        )
+                    }
 
-                        AnimatedVisibility(
-                            visible = devOptionsExpanded,
-                            enter = expandVertically(tween(200)) + fadeIn(tween(150)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(120))
-                        ) {
+                    AnimatedVisibility(
+                        visible = developerExpanded,
+                        enter = expandVertically() + fadeIn(tween(150)),
+                        exit = shrinkVertically() + fadeOut(tween(120))
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            HorizontalDivider(thickness = 1.dp, color = Outline)
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp)
-                                    .padding(bottom = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(
+                                        horizontal = CarooSpacing.lg,
+                                        vertical = CarooSpacing.md
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
                             ) {
-                                HorizontalDivider(thickness = 1.dp, color = OutlineVariant)
-
-                                Text(
-                                    text = "NEXT.JS CUSTOMIZER HOST URL",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    color = OnSurfaceMuted
-                                )
-
-                                OutlinedTextField(
-                                    value = urlDraft,
-                                    onValueChange = { urlDraft = it },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = CanvasBg,
-                                        unfocusedContainerColor = CanvasBg,
-                                        focusedBorderColor = Outline,
-                                        unfocusedBorderColor = OutlineVariant,
-                                        focusedTextColor = OnSurface,
-                                        unfocusedTextColor = OnSurface
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                Button(
-                                    onClick = {
-                                        onSaveBaseUrl(urlDraft)
-                                        onDismiss()
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Primary,
-                                        contentColor = OnAccent
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onToggleWireframeOverlay(!wireframeOverlayEnabled) }
+                                        .padding(vertical = CarooSpacing.xs),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Save WebView Host URL",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = OnAccent
+                                        text = "Wireframe Overlay",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnSurfaceVariant
+                                    )
+                                    Text(
+                                        text = if (wireframeOverlayEnabled) "On" else "Off",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnSurface
                                     )
                                 }
 
-                                OutlinedButton(
-                                    onClick = {
-                                        onDismiss()
-                                        onPreviewUpdateGate()
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, OutlineVariant),
-                                    modifier = Modifier.fillMaxWidth()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = CarooSpacing.xs),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SystemUpdate,
-                                        contentDescription = null,
-                                        tint = OnSurface,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Preview Mandatory Update Gate",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        text = "Mesh Tolerance",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "0.4 mm",
+                                        style = MaterialTheme.typography.bodySmall.tabularNums(),
                                         color = OnSurface
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onPreviewUpdateGate)
+                                        .padding(vertical = CarooSpacing.xs),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Preview Update Modal",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "Open",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Primary
                                     )
                                 }
                             }
                         }
                     }
                 }
+            }
+        }
 
-                // Sign Out
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = SurfaceContainer,
-                    border = BorderStroke(1.dp, OutlineVariant),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .clickable {
-                            onDismiss()
-                            onSignOut()
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Logout,
-                            contentDescription = null,
-                            tint = StatusError,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Sign Out",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = StatusError
-                        )
-                    }
-                }
+        // Sign Out Pill Button
+        Surface(
+            color = SurfaceContainerLow,
+            shape = CircleShape,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .clickable(onClick = onSignOut)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CarooSpacing.xl, vertical = CarooSpacing.md),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Sign Out",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = OnSurface
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AccountStatCard(
+private fun AccountStatTile(
     value: String,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = SurfaceContainer,
-        border = BorderStroke(1.dp, OutlineVariant),
-        modifier = modifier.clickable(onClick = onClick)
+        color = SurfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(CarooSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
         ) {
             Text(
                 text = value,
-                fontFamily = SpaceGroteskFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                lineHeight = 24.sp,
-                letterSpacing = (-0.4).sp,
+                style = MaterialTheme.typography.headlineLarge.tabularNums(),
                 color = OnSurface,
                 maxLines = 1
             )
             Text(
                 text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = OnSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -721,55 +625,32 @@ private fun AccountStatCard(
     }
 }
 
+@Preview(name = "Account Settings", widthDp = 390, heightDp = 820)
 @Composable
-private fun AccountPreferenceRow(
-    icon: ImageVector,
-    label: String,
-    onClick: (() -> Unit)?,
-    trailing: @Composable () -> Unit
-) {
-    val clickableModifier = if (onClick != null) {
-        Modifier.clickable(onClick = onClick)
-    } else {
-        Modifier
-    }
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = SurfaceContainer,
-        border = BorderStroke(1.dp, OutlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(clickableModifier)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+fun AccountSettingsContentPreview() {
+    CarooTheme {
+        Surface(
+            color = SurfaceContainerHigh,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = OnSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = label,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = OnSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            trailing()
+            AccountSettingsContent(
+                user = GarageUser("usr_alexei_001", "Alexei Kovalenko", "alexei@caroo.studio"),
+                savedBuildsCount = 12,
+                myScansCount = 7,
+                usedGarageSlots = 4,
+                studioLightingEnabled = true,
+                useMetricUnits = true,
+                wireframeOverlayEnabled = false,
+                onToggleStudioLighting = {},
+                onSelectMetricUnits = {},
+                onToggleWireframeOverlay = {},
+                onOpenGarageBuilds = {},
+                onOpenGarageScans = {},
+                onCheckForUpdates = {},
+                onPreviewUpdateGate = {},
+                onSignOut = {},
+                onBack = {}
+            )
         }
     }
 }

@@ -1,164 +1,154 @@
 {
   "user": {
-    "id": "usr_demo_001",
-    "display_name": "Aafthab Rahman",
-    "email": "demo@vehiclestudio.app",
+    "id": "usr_alexei_001",
+    "display_name": "Alexei Kovalenko",
+    "email": "alexei@caroo.studio",
     "avatar_url": ""
   },
   "my_scans": [
     {
-      "id": "scan_veh_001",
-      "name": "My Wagon R (360\u00b0 Scan)",
+      "id": "scan_gt3_rs",
+      "name": "911 GT3 RS",
       "vehicle_type": "car",
-      "body_style": "hatchback",
-      "detected_make": "Maruti Suzuki",
-      "detected_model": "Wagon R",
-      "model_tag": "wagon_r",
+      "body_style": "coupe",
+      "detected_make": "Porsche",
+      "detected_model": "911 GT3 RS",
+      "model_tag": "gt3_rs",
+      "confidence": 0.96,
+      "status": "completed",
+      "quality_tier": "tier_2_clean",
+      "quality_badge": "Ready",
+      "point_summary": "6 zones / 1.8M pts",
+      "preview_key": "gt3_rs",
+      "glb_url": null,
+      "thumbnail_url": "",
+      "created_at": "2026-12-19T14:00:00Z"
+    },
+    {
+      "id": "scan_m4_csl",
+      "name": "BMW M4 CSL",
+      "vehicle_type": "car",
+      "body_style": "coupe",
+      "detected_make": "BMW",
+      "detected_model": "M4 CSL",
+      "model_tag": "m4_csl",
+      "confidence": 0.91,
+      "status": "processing",
+      "progress_percent": 68,
+      "status_label": "Cloud mesh",
+      "point_summary": "Cloud mesh",
+      "preview_key": "m4_csl",
+      "glb_url": null,
+      "thumbnail_url": "",
+      "created_at": "2026-12-19T15:30:00Z"
+    },
+    {
+      "id": "scan_taycan_gt",
+      "name": "Taycan Turbo GT",
+      "vehicle_type": "car",
+      "body_style": "sedan",
+      "detected_make": "Porsche",
+      "detected_model": "Taycan Turbo GT",
+      "model_tag": "taycan_gt",
       "confidence": 0.94,
       "status": "completed",
       "quality_tier": "tier_2_clean",
-      "quality_badge": "Clean Scan",
-      "glb_url": "/models/scans/scan_wagonr_demo.glb",
-      "thumbnail_url": "/thumbnails/scan_wagonr_demo.webp",
-      "created_at": "2026-12-18T10:30:00Z"
-    },
-    {
-      "id": "scan_veh_002",
-      "name": "Hostel Parking Bike Scan",
-      "vehicle_type": "bike",
-      "body_style": "street_bike",
-      "detected_make": "Yamaha",
-      "detected_model": "MT-15",
-      "model_tag": "mt15_v2",
-      "confidence": 0.89,
-      "status": "processing",
-      "progress_percent": 64,
-      "status_label": "Reconstructing 3D Mesh...",
-      "quality_tier": null,
+      "quality_badge": "Ready",
+      "point_summary": "6 zones / 1.5M pts",
+      "preview_key": "taycan_gt",
       "glb_url": null,
-      "thumbnail_url": "/thumbnails/scan_mt15_preview.webp",
-      "created_at": "2026-12-19T06:45:00Z"
-    },
-    {
-      "id": "scan_veh_003",
-      "name": "Noon Sunlight Sedan Test",
-      "vehicle_type": "car",
-      "body_style": "sedan",
-      "detected_make": "Honda",
-      "detected_model": "Civic",
-      "model_tag": "civic_type_r",
-      "confidence": 0.78,
-      "status": "completed",
-      "quality_tier": "tier_3_partial",
-      "quality_badge": "Partial Scan \u2014 Glare Detected",
-      "glb_url": "/models/scans/scan_sedan_noisy.glb",
-      "thumbnail_url": "/thumbnails/scan_sedan_noisy.webp",
-      "created_at": "2026-12-17T08:15:00Z"
-    },
-    {
-      "id": "scan_veh_004",
-      "name": "Low-Light Night Capture",
-      "vehicle_type": "bike",
-      "body_style": "cruiser",
-      "detected_make": "Royal Enfield",
-      "detected_model": "Classic 350",
-      "model_tag": "classic_350",
-      "confidence": 0.61,
-      "status": "failed",
-      "quality_tier": "tier_4_failed",
-      "error_message": "Severe motion blur & underexposed dark regions detected.",
-      "fallback_stock_id": "stock_bike_classic350",
-      "glb_url": null,
-      "thumbnail_url": "/thumbnails/scan_failed_placeholder.webp",
-      "created_at": "2026-12-16T18:20:00Z"
+      "thumbnail_url": "",
+      "created_at": "2026-12-18T11:20:00Z"
     }
   ],
   "saved_builds": [
     {
-      "id": "build_001",
-      "build_name": "Dual-Tone Wagon R City Spec",
-      "vehicle_id": "stock_hatch_wagonr",
+      "id": "build_gt3_rs",
+      "build_name": "911 GT3 RS",
+      "vehicle_id": "stock_coupe_gt3rs",
       "source_type": "stock",
       "vehicle_type": "car",
-      "primary_swatch": "#64748B",
+      "primary_swatch": "#C8CCD0",
       "primary_finish": "matte",
-      "active_kit_id": "kit_city_hatch_01",
+      "spec_summary": "6 Zones / Matte",
+      "preview_key": "gt3_rs",
       "zone_paints": {
-        "body_main": {
-          "hex": "#64748B",
-          "finish": "matte"
-        },
-        "roof": {
-          "hex": "#0F172A",
-          "finish": "gloss"
-        },
-        "rims": {
-          "hex": "#0F172A",
-          "finish": "matte"
-        }
+        "body_main": { "hex": "#C8CCD0", "finish": "matte" },
+        "roof": { "hex": "#17191E", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
       },
       "active_parts": {
-        "wheels": "alloy_compact_01",
-        "roof_rails": "roof_rails_city_01",
-        "spoiler": "roof_wing_hb_02"
+        "wheels": "forged_centerlock",
+        "body_kit": "aero_wing_rs",
+        "glass": "light_smoke"
       },
-      "thumbnail_url": "/thumbnails/build_wagonr_city.webp",
-      "updated_at": "2026-12-18T14:20:00Z"
+      "thumbnail_url": "",
+      "updated_at": "2026-12-19T14:15:00Z"
     },
     {
-      "id": "build_002",
-      "build_name": "Matte Cobalt Scanned Hatch",
-      "vehicle_id": "scan_veh_001",
-      "source_type": "scan",
-      "vehicle_type": "car",
-      "primary_swatch": "#1E3A8A",
-      "primary_finish": "metallic",
-      "active_kit_id": null,
-      "zone_paints": {
-        "unified_body": {
-          "hex": "#1E3A8A",
-          "finish": "metallic"
-        }
-      },
-      "active_parts": {
-        "roof_rails": "roof_rails_city_01"
-      },
-      "anchor_overrides": {
-        "roof_rails": {
-          "x": 0.0,
-          "y": 0.02,
-          "z": -0.05,
-          "scale": 1.02
-        }
-      },
-      "thumbnail_url": "/thumbnails/build_scan_cobalt.webp",
-      "updated_at": "2026-12-18T16:10:00Z"
-    },
-    {
-      "id": "build_003",
-      "build_name": "Midnight MT-15 Street Build",
-      "vehicle_id": "stock_bike_mt15",
+      "id": "build_taycan_gt",
+      "build_name": "Taycan Turbo GT",
+      "vehicle_id": "stock_sedan_taycan",
       "source_type": "stock",
-      "vehicle_type": "bike",
-      "primary_swatch": "#0F172A",
-      "primary_finish": "matte",
-      "active_kit_id": "kit_streetfighter_01",
+      "vehicle_type": "car",
+      "primary_swatch": "#C8CCD0",
+      "primary_finish": "satin",
+      "spec_summary": "1,019 HP / Satin",
+      "preview_key": "taycan_gt",
       "zone_paints": {
-        "fuel_tank": {
-          "hex": "#0F172A",
-          "finish": "matte"
-        },
-        "frame_accents": {
-          "hex": "#3B82F6",
-          "finish": "gloss"
-        }
+        "body_main": { "hex": "#C8CCD0", "finish": "satin" },
+        "rims": { "hex": "#17191E", "finish": "gloss" }
       },
       "active_parts": {
-        "exhaust": "exhaust_slipon_carbon",
-        "mirrors": "mirrors_barend_01"
+        "wheels": "aero_blade_21",
+        "glass": "privacy_dark"
       },
-      "thumbnail_url": "/thumbnails/build_mt15_midnight.webp",
-      "updated_at": "2026-12-19T05:00:00Z"
+      "thumbnail_url": "",
+      "updated_at": "2026-12-19T11:00:00Z"
+    },
+    {
+      "id": "build_defender_v8",
+      "build_name": "Defender 110 V8",
+      "vehicle_id": "stock_suv_defender",
+      "source_type": "stock",
+      "vehicle_type": "car",
+      "primary_swatch": "#1D2E48",
+      "primary_finish": "matte",
+      "spec_summary": "6 Zones / Matte",
+      "preview_key": "defender_v8",
+      "zone_paints": {
+        "body_main": { "hex": "#1D2E48", "finish": "matte" },
+        "rims": { "hex": "#17191E", "finish": "matte" }
+      },
+      "active_parts": {
+        "wheels": "five_spoke_matte",
+        "body_kit": "touring_trim"
+      },
+      "thumbnail_url": "",
+      "updated_at": "2026-12-18T19:40:00Z"
+    },
+    {
+      "id": "build_m4_csl",
+      "build_name": "BMW M4 CSL",
+      "vehicle_id": "stock_coupe_m4csl",
+      "source_type": "stock",
+      "vehicle_type": "car",
+      "primary_swatch": "#17191E",
+      "primary_finish": "gloss",
+      "spec_summary": "543 HP / Gloss",
+      "preview_key": "m4_csl",
+      "zone_paints": {
+        "body_main": { "hex": "#17191E", "finish": "gloss" },
+        "rims": { "hex": "#17191E", "finish": "satin" },
+        "brake_calipers": { "hex": "#B92B27", "finish": "gloss" }
+      },
+      "active_parts": {
+        "wheels": "mesh_track_20",
+        "body_kit": "carbon_splitter"
+      },
+      "thumbnail_url": "",
+      "updated_at": "2026-12-18T15:10:00Z"
     }
   ]
 }

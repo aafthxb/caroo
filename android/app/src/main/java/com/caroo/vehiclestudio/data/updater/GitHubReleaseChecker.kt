@@ -58,20 +58,19 @@ object GitHubReleaseChecker {
         .build()
 
     fun mockPreviewRelease(): ReleaseUpdateInfo = ReleaseUpdateInfo(
-        versionName = "0.12",
+        versionName = "0.14",
         versionCode = BuildConfig.VERSION_CODE + 1,
-        title = "Dark Studio HUD v0.12",
+        title = "Material 3 Expressive v0.14",
         releaseNotes = cleanReleaseNotes(
             buildString {
-                appendLine("- **Improved** 360° scan alignment & lighting checks")
-                appendLine("- Refined WebView safe-area insets & zero-flash skeleton")
-                appendLine("- Updated GitHub APK in-app download engine")
-                append("- General stability and performance fixes")
+                appendLine("- Material 3 Expressive dark theme")
+                appendLine("- Smoother bottom-bar transitions")
+                append("- Cleaner Explore grid layout")
             }
         ),
-        apkDownloadUrl = "mock://preview/Caroo-v0.12.apk",
-        apkFileName = "Caroo-v0.12.apk",
-        apkSizeBytes = 47_200_000L,
+        apkDownloadUrl = "mock://preview/Caroo-v0.14.apk",
+        apkFileName = "Caroo-v0.14.apk",
+        apkSizeBytes = 18_400_000L,
         isSimulatedPreview = true
     )
 
@@ -193,7 +192,7 @@ object GitHubReleaseChecker {
                     .replace(linkRegex, "$1")
                     .replace(headingRegex, "")
                     .replace(blockquoteRegex, "")
-                    .replace(bulletRegex, "• ")
+                    .replace(bulletRegex, "")
                     .replace("**", "")
                     .replace("__", "")
                     .replace("~~", "")

@@ -15,8 +15,8 @@ android {
         applicationId = "com.caroo.vehiclestudio"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.13"
+        versionCode = 4
+        versionName = "0.14"
         buildConfigField("String", "DEFAULT_CUSTOMIZER_URL", "\"http://10.0.2.2:3000\"")
         buildConfigField("String", "GITHUB_RELEASE_REPO", "\"aafthxb/caroo\"")
 
@@ -96,7 +96,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
-    implementation(libs.haze)
 
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
@@ -104,5 +103,6 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.guava.android)
 
+    testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

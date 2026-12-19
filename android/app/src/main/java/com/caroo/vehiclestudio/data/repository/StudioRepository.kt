@@ -1,7 +1,6 @@
 package com.caroo.vehiclestudio.data.repository
 
 import android.content.Context
-import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.data.model.GarageUser
 import com.caroo.vehiclestudio.data.model.MockGarage
 import com.caroo.vehiclestudio.data.model.PartsCatalog
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 import java.time.Instant
-import java.util.UUID
 
 class StudioRepository(context: Context) {
 
@@ -32,9 +30,9 @@ class StudioRepository(context: Context) {
 
     private val _user = MutableStateFlow(
         GarageUser(
-            id = "usr_demo_001",
-            displayName = "Aafthab Rahman",
-            email = "demo@vehiclestudio.app"
+            id = "usr_alexei_001",
+            displayName = "Alexei Kovalenko",
+            email = "alexei@caroo.studio"
         )
     )
     val user: StateFlow<GarageUser> = _user.asStateFlow()
@@ -45,11 +43,15 @@ class StudioRepository(context: Context) {
     private val _savedBuilds = MutableStateFlow<List<SavedBuild>>(emptyList())
     val savedBuilds: StateFlow<List<SavedBuild>> = _savedBuilds.asStateFlow()
 
-    private val _customizerBaseUrl = MutableStateFlow(BuildConfig.DEFAULT_CUSTOMIZER_URL)
-    val customizerBaseUrl: StateFlow<String> = _customizerBaseUrl.asStateFlow()
+    // Local UI preferences (offline-first, zero server dependency)
+    private val _studioLightingEnabled = MutableStateFlow(true)
+    val studioLightingEnabled: StateFlow<Boolean> = _studioLightingEnabled.asStateFlow()
 
-    private val _authToken = MutableStateFlow("mock_supabase_jwt_${UUID.randomUUID().toString().take(8)}")
-    val authToken: StateFlow<String> = _authToken.asStateFlow()
+    private val _useMetricUnits = MutableStateFlow(true)
+    val useMetricUnits: StateFlow<Boolean> = _useMetricUnits.asStateFlow()
+
+    private val _wireframeOverlayDefault = MutableStateFlow(false)
+    val wireframeOverlayDefault: StateFlow<Boolean> = _wireframeOverlayDefault.asStateFlow()
 
     init {
         loadBundledMocks(context.applicationContext)
@@ -76,23 +78,29 @@ class StudioRepository(context: Context) {
         }
     }
 
-    fun updateCustomizerBaseUrl(url: String) {
-        _customizerBaseUrl.value = url.trim().trimEnd('/')
+    fun setStudioLightingEnabled(enabled: Boolean) {
+        _studioLightingEnabled.value = enabled
     }
 
-    fun upsertSavedBuildFromJson(buildJson: String): SavedBuild? {
-        return runCatching {
-            val build = json.decodeFromString<SavedBuild>(buildJson)
-            val current = _savedBuilds.value.toMutableList()
-            val existingIdx = current.indexOfFirst { it.id == build.id }
-            if (existingIdx >= 0) {
-                current[existingIdx] = build
-            } else {
-                current.add(0, build)
-            }
-            _savedBuilds.value = current
-            build
-        }.getOrNull()
+    fun setUseMetricUnits(metric: Boolean) {
+        _useMetricUnits.value = metric
+    }
+
+    fun setWireframeOverlayDefault(enabled: Boolean) {
+        _wireframeOverlayDefault.value = enabled
+    }
+
+    /** Persists a customized build purely in local offline state. */
+    fun saveBuildOffline(build: SavedBuild): SavedBuild {
+        val current = _savedBuilds.value.toMutableList()
+        val existingIdx = current.indexOfFirst { it.id == build.id }
+        if (existingIdx >= 0) {
+            current[existingIdx] = build
+        } else {
+            current.add(0, build)
+        }
+        _savedBuilds.value = current
+        return build
     }
 
     fun addProcessingScan(
@@ -103,8 +111,8 @@ class StudioRepository(context: Context) {
         confidence: Double
     ): ScannedVehicle {
         val newScan = ScannedVehicle(
-            id = "scan_veh_${System.currentTimeMillis()}",
-            name = "$make $model (360° Scan)",
+            id = "scan_${System.currentTimeMillis()}",
+            name = "$make $model",
             vehicleType = vehicleType,
             bodyStyle = bodyStyle,
             detectedMake = make,
@@ -112,9 +120,15 @@ class StudioRepository(context: Context) {
             modelTag = model.lowercase().replace(' ', '_'),
             confidence = confidence,
             status = "processing",
-            progressPercent = 18,
-            statusLabel = "Checking Keyframes...",
-            qualityTier = null,
+            progressPercent = 24,
+            statusLabel = "Cloud mesh",
+            pointSummary = "Cloud mesh",
+            previewKey = when (bodyStyle.lowercase()) {
+                "hatchback" -> "civic_type_r"
+                "sedan" -> "taycan_gt"
+                "suv" -> "defender_v8"
+                else -> "gt3_rs"
+            },
             glbUrl = null,
             createdAt = Instant.now().toString()
         )
@@ -123,11 +137,10 @@ class StudioRepository(context: Context) {
     }
 
     fun signInMock(email: String, displayName: String? = null) {
-        val cleanEmail = email.trim().ifEmpty { "demo@vehiclestudio.app" }
+        val cleanEmail = email.trim().ifEmpty { "alexei@caroo.studio" }
         _user.value = _user.value.copy(
             email = cleanEmail,
             displayName = displayName?.takeIf { it.isNotBlank() } ?: _user.value.displayName
         )
-        _authToken.value = "mock_supabase_jwt_${UUID.randomUUID().toString().take(8)}"
     }
 }

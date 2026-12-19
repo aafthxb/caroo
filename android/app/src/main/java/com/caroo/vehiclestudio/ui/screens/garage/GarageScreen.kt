@@ -1,41 +1,27 @@
 package com.caroo.vehiclestudio.ui.screens.garage
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,28 +35,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.caroo.vehiclestudio.data.model.SavedBuild
 import com.caroo.vehiclestudio.data.model.ScannedVehicle
 import com.caroo.vehiclestudio.data.model.bodyStyleLabel
-import com.caroo.vehiclestudio.ui.theme.AccentPrimary
-import com.caroo.vehiclestudio.ui.theme.BorderSubtle
-import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.OnAccent
-import com.caroo.vehiclestudio.ui.theme.StatusError
-import com.caroo.vehiclestudio.ui.theme.StatusReady
-import com.caroo.vehiclestudio.ui.theme.StatusWarn
-import com.caroo.vehiclestudio.ui.theme.SurfaceCard
-import com.caroo.vehiclestudio.ui.theme.TextMuted
-import com.caroo.vehiclestudio.ui.theme.TextPrimary
-import com.caroo.vehiclestudio.ui.theme.parseHexColor
-import kotlin.math.roundToInt
+import com.caroo.vehiclestudio.ui.components.CarooStudioImage
+import com.caroo.vehiclestudio.ui.components.VehicleImageResolver
+import com.caroo.vehiclestudio.ui.components.carooSharedBounds
+import com.caroo.vehiclestudio.ui.components.carooSharedElement
+import com.caroo.vehiclestudio.ui.theme.CarooMotion
+import com.caroo.vehiclestudio.ui.theme.CarooSpacing
+import com.caroo.vehiclestudio.ui.theme.CarooTheme
+import com.caroo.vehiclestudio.ui.theme.OnPrimary
+import com.caroo.vehiclestudio.ui.theme.OnSecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.OnSurface
+import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
+import com.caroo.vehiclestudio.ui.theme.Outline
+import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
+import com.caroo.vehiclestudio.ui.theme.tabularNums
+
+private const val MAX_GARAGE_SLOTS = 12
 
 enum class GarageTab { SAVED_BUILDS, MY_SCANS }
 
@@ -80,89 +72,168 @@ fun GarageScreen(
     myScans: List<ScannedVehicle>,
     initialTab: GarageTab = GarageTab.SAVED_BUILDS,
     contentPadding: PaddingValues,
-    onOpenBuild: (SavedBuild) -> Unit,
-    onOpenScan: (ScannedVehicle) -> Unit,
-    onOpenFallbackStock: (stockId: String) -> Unit
+    onOpenBuild: (SavedBuild, sharedKey: String) -> Unit,
+    onOpenScan: (ScannedVehicle, sharedKey: String) -> Unit,
+    onOpenFallbackStock: (stockId: String, sharedKey: String) -> Unit
 ) {
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasBg),
+            .background(ObsidianSurface),
         contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
-            start = 16.dp,
-            end = 16.dp
+            top = contentPadding.calculateTopPadding() + CarooSpacing.sm,
+            bottom = contentPadding.calculateBottomPadding() + CarooSpacing.dockClear,
+            start = CarooSpacing.xl,
+            end = CarooSpacing.xl
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
     ) {
         item {
-            Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
                 Text(
-                    text = "My Garage",
+                    text = "Garage",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = TextPrimary
+                    color = OnSurface
                 )
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Manage saved builds and monitor your 360° vehicle reconstructions.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted
+                    text = "${savedBuilds.size.coerceAtMost(MAX_GARAGE_SLOTS)} of $MAX_GARAGE_SLOTS slots",
+                    style = MaterialTheme.typography.bodySmall.tabularNums(),
+                    color = OnSurfaceVariant
                 )
             }
         }
 
-        // Saved Builds | My Scans segmented toggle
+        // Material 3 Segmented Pill Switcher
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SurfaceCard)
-                    .border(1.dp, BorderSubtle, RoundedCornerShape(12.dp))
-                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(SurfaceContainerHigh)
+                    .padding(CarooSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
             ) {
                 listOf(
                     GarageTab.SAVED_BUILDS to "Saved Builds (${savedBuilds.size})",
                     GarageTab.MY_SCANS to "My Scans (${myScans.size})"
                 ).forEach { (tab, label) ->
-                    val selected = activeTab == tab
+                    val selected = tab == activeTab
+                    val bg by animateColorAsState(
+                        targetValue = if (selected) SecondaryContainer else Color.Transparent,
+                        animationSpec = CarooMotion.ColorStateTween,
+                        label = "garage_tab_bg"
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) AccentPrimary else Color.Transparent)
+                            .clip(CircleShape)
+                            .background(bg)
                             .clickable { activeTab = tab }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = CarooSpacing.sm),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontSize = 13.sp,
-                            color = if (selected) OnAccent else TextMuted
+                            style = MaterialTheme.typography.labelSmall.tabularNums(),
+                            color = if (selected) OnSecondaryContainer else OnSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
 
-        if (activeTab == GarageTab.SAVED_BUILDS) {
-            items(savedBuilds, key = { it.id }) { build ->
-                SavedBuildCard(build = build, onClick = { onOpenBuild(build) })
-            }
-        } else {
-            items(myScans, key = { it.id }) { scan ->
-                ScanStateCard(
-                    scan = scan,
-                    onOpenScan = { onOpenScan(scan) },
-                    onOpenFallback = {
-                        scan.fallbackStockId?.let(onOpenFallbackStock)
+        when (activeTab) {
+            GarageTab.SAVED_BUILDS -> {
+                if (savedBuilds.isEmpty()) {
+                    item {
+                        EmptyGarageCard(
+                            title = "No saved builds yet",
+                            subtitle = "Open any model from Home or Explore to save a custom configuration."
+                        )
                     }
-                )
+                } else {
+                    items(savedBuilds, key = { it.id }) { build ->
+                        val sharedKey = "garage-build-${build.id}"
+                        SavedBuildCard(
+                            build = build,
+                            sharedKey = sharedKey,
+                            onClick = { onOpenBuild(build, sharedKey) }
+                        )
+                    }
+                }
             }
+
+            GarageTab.MY_SCANS -> {
+                if (myScans.isEmpty()) {
+                    item {
+                        EmptyGarageCard(
+                            title = "No 360° scans yet",
+                            subtitle = "Use the Scan tab to capture your vehicle inside the studio guide."
+                        )
+                    }
+                } else {
+                    item {
+                        Surface(
+                            color = SurfaceContainerLow,
+                            shape = RoundedCornerShape(16.dp),
+                            tonalElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                myScans.forEachIndexed { idx, scan ->
+                                    val sharedKey = "garage-scan-${scan.id}"
+                                    GarageScanRow(
+                                        scan = scan,
+                                        sharedKey = sharedKey,
+                                        onOpenScan = { onOpenScan(scan, sharedKey) },
+                                        onOpenFallback = {
+                                            val stockId = scan.fallbackStockId ?: "stock_coupe_gt3rs"
+                                            onOpenFallbackStock(stockId, sharedKey)
+                                        }
+                                    )
+                                    if (idx < myScans.lastIndex) {
+                                        HorizontalDivider(thickness = 1.dp, color = Outline)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyGarageCard(title: String, subtitle: String) {
+    Surface(
+        color = SurfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(CarooSpacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = OnSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = OnSurfaceVariant
+            )
         }
     }
 }
@@ -170,431 +241,230 @@ fun GarageScreen(
 @Composable
 private fun SavedBuildCard(
     build: SavedBuild,
+    sharedKey: String,
     onClick: () -> Unit
 ) {
-    val swatchColor = parseHexColor(build.primarySwatch)
-    val isScan = build.sourceType == "scan"
+    val cardShape = RoundedCornerShape(16.dp)
+    val thumbShape = RoundedCornerShape(12.dp)
+    val imageRes = remember(build.vehicleId, build.previewKey) {
+        VehicleImageResolver.resolvePrimaryImage(build.vehicleId, "coupe", build.previewKey)
+    }
+    val finishLabel = build.primaryFinish.replaceFirstChar { it.uppercase() }
+    val detailText = build.specSummary?.takeIf { it.isNotBlank() }
+        ?: "${build.activeParts.size} parts / $finishLabel"
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, BorderSubtle),
+        color = SurfaceContainerLow,
+        shape = cardShape,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .carooSharedBounds(key = "vehicle-container-$sharedKey", clipShape = cardShape)
             .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(CarooSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
         ) {
-            // Paint swatch badge
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(swatchColor)
-                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-            )
+                    .size(width = 88.dp, height = 60.dp)
+                    .clip(thumbShape)
+                    .background(SurfaceContainerHigh)
+            ) {
+                CarooStudioImage(
+                    resId = imageRes,
+                    contentDescription = build.buildName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .carooSharedElement(key = "vehicle-image-$sharedKey", clipShape = thumbShape)
+                )
+            }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isScan) StatusReady.copy(alpha = 0.14f) else AccentPrimary.copy(alpha = 0.14f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isScan) StatusReady.copy(alpha = 0.4f) else AccentPrimary.copy(alpha = 0.4f)
-                        )
-                    ) {
-                        Text(
-                            text = if (isScan) "360° SCAN" else "STOCK",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            color = if (isScan) StatusReady else AccentPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                    Text(
-                        text = build.vehicleType.uppercase(),
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(5.dp))
-
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
+            ) {
                 Text(
                     text = build.buildName,
                     style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
+                    color = OnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.carooSharedBounds(key = "vehicle-title-$sharedKey")
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "${build.primarySwatch.uppercase()} • ${build.primaryFinish.uppercase()}",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Layers,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = "${build.activeParts.size} PARTS",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            color = TextMuted
-                        )
-                    }
-                }
+                Text(
+                    text = detailText,
+                    style = MaterialTheme.typography.bodySmall.tabularNums(),
+                    color = OnSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             Icon(
-                imageVector = Icons.Rounded.ArrowForward,
+                imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = "Open build",
-                tint = TextMuted,
-                modifier = Modifier.size(18.dp)
+                tint = OnSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
 @Composable
-private fun ScanStateCard(
+private fun GarageScanRow(
     scan: ScannedVehicle,
+    sharedKey: String,
     onOpenScan: () -> Unit,
     onOpenFallback: () -> Unit
 ) {
-    val confidencePct = (scan.confidence * 100).roundToInt()
+    val isReady = scan.status == "completed"
+    val isProcessing = scan.status == "processing"
+    val isFailed = scan.status == "failed"
+    val thumbRes = remember(scan.id, scan.bodyStyle, scan.previewKey) {
+        VehicleImageResolver.resolvePrimaryImage(scan.id, scan.bodyStyle, scan.previewKey)
+    }
+    val subtitle = scan.pointSummary?.takeIf { it.isNotBlank() }
+        ?: scan.errorMessage?.takeIf { isFailed }
+        ?: scan.statusLabel
+        ?: bodyStyleLabel(scan.bodyStyle)
 
-    when {
-        // State 2: Processing (with animated dark shimmer + progress bar)
-        scan.status == "processing" -> {
-            val transition = rememberInfiniteTransition(label = "scan_shimmer")
-            val shimmerX by transition.animateFloat(
-                initialValue = -300f,
-                targetValue = 900f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "shimmerX"
-            )
-            val shimmerBrush = Brush.linearGradient(
-                colors = listOf(
-                    SurfaceCard,
-                    BorderSubtle.copy(alpha = 0.7f),
-                    SurfaceCard
-                ),
-                start = Offset(shimmerX, 0f),
-                end = Offset(shimmerX + 260f, 180f)
-            )
-            val pct = scan.progressPercent ?: 64
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceCard,
-                border = BorderStroke(1.dp, StatusWarn.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = isReady, onClick = onOpenScan)
+            .padding(CarooSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = CarooSpacing.sm)
             ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(shimmerBrush)
-                        .padding(14.dp)
+                        .size(width = 56.dp, height = 40.dp)
+                        .carooSharedBounds(
+                            key = "vehicle-container-$sharedKey",
+                            clipShape = RoundedCornerShape(12.dp)
+                        )
+                        .background(SurfaceContainerHigh)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = StatusWarn.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, StatusWarn.copy(alpha = 0.45f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Sync,
-                                    contentDescription = null,
-                                    tint = StatusWarn,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "RECONSTRUCTING • $pct%",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    color = StatusWarn
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "$confidencePct% MATCH",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            color = TextMuted
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = scan.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = scan.statusLabel ?: "Reconstructing 3D Mesh...",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMuted
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { (pct / 100f).coerceIn(0f, 1f) },
+                    CarooStudioImage(
+                        resId = thumbRes,
+                        contentDescription = scan.name,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = StatusWarn,
-                        trackColor = BorderSubtle
+                            .fillMaxSize()
+                            .carooSharedElement(key = "vehicle-image-$sharedKey")
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "CHECKING",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            color = StatusReady
-                        )
-                        Text(
-                            text = "RECONSTRUCTING",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            color = StatusWarn
-                        )
-                        Text(
-                            text = "READY",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            color = TextMuted
-                        )
-                    }
                 }
-            }
-        }
 
-        // State 4: Failed (crimson warning + Customize Matching Stock Model fallback)
-        scan.status == "failed" -> {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceCard,
-                border = BorderStroke(1.dp, StatusError.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = StatusError.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, StatusError.copy(alpha = 0.45f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Rounded.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = StatusError,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "FAILED",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    color = StatusError
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "$confidencePct% MATCH",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            color = TextMuted
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = scan.name,
                         style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary
+                        color = OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.carooSharedBounds(key = "vehicle-title-$sharedKey")
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = scan.errorMessage ?: "Scan quality too low for 3D mesh reconstruction.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = StatusError
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.tabularNums(),
+                        color = OnSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    if (!scan.fallbackStockId.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = onOpenFallback,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AccentPrimary,
-                                contentColor = OnAccent
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(42.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Build,
-                                contentDescription = null,
-                                tint = OnAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Customize Matching Stock Model",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontSize = 13.sp,
-                                color = OnAccent
-                            )
-                        }
-                    }
                 }
+            }
+
+            when {
+                isProcessing -> {
+                    val pct = (scan.progressPercent ?: 68).coerceIn(0, 100)
+                    Text(
+                        text = "Reconstructing $pct%",
+                        style = MaterialTheme.typography.labelSmall.tabularNums(),
+                        color = Primary
+                    )
+                }
+                isReady -> Text(
+                    text = "Ready",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnSurface
+                )
+                else -> Text(
+                    text = "Failed",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnSurfaceVariant
+                )
             }
         }
 
-        // States 1 & 3: Completed (Clean Scan emerald vs Partial Glare amber)
-        else -> {
-            val isPartial = scan.qualityTier == "tier_3_partial"
-            val badgeColor = if (isPartial) StatusWarn else StatusReady
-            val badgeIcon = if (isPartial) Icons.Rounded.WarningAmber else Icons.Rounded.CheckCircle
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceCard,
-                border = BorderStroke(1.dp, if (isPartial) StatusWarn.copy(alpha = 0.45f) else BorderSubtle),
+        if (isProcessing) {
+            LinearProgressIndicator(
+                progress = { ((scan.progressPercent ?: 68) / 100f).coerceIn(0f, 1f) },
+                color = Primary,
+                trackColor = SecondaryContainer,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onOpenScan)
+                    .height(6.dp)
+                    .clip(CircleShape)
+            )
+        }
+
+        if (isFailed) {
+            Button(
+                onClick = onOpenFallback,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Primary,
+                    contentColor = OnPrimary
+                ),
+                contentPadding = PaddingValues(
+                    horizontal = CarooSpacing.xl,
+                    vertical = CarooSpacing.sm
+                )
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = badgeColor.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.4f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    badgeIcon,
-                                    contentDescription = null,
-                                    tint = badgeColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = (scan.qualityBadge ?: "Clean Scan").uppercase(),
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    color = badgeColor
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "$confidencePct% MATCH",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            color = TextMuted
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = scan.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "${scan.detectedMake} ${scan.detectedModel} • ${bodyStyleLabel(scan.bodyStyle).uppercase()}",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = TextMuted
-                            )
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = AccentPrimary,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.ArrowForward,
-                                    contentDescription = "Open scan customizer",
-                                    tint = TextPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "Open Stock Model",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
+    }
+}
+
+@Preview(name = "Garage Saved Builds", widthDp = 390, heightDp = 844)
+@Composable
+fun GarageScreenPreview() {
+    CarooTheme {
+        GarageScreen(
+            savedBuilds = listOf(
+                SavedBuild("build_gt3_rs", "911 GT3 RS", "stock_coupe_gt3rs", "stock", "car", "#C8CCD0", "matte", specSummary = "6 Zones / Matte", previewKey = "gt3_rs"),
+                SavedBuild("build_taycan_gt", "Taycan Turbo GT", "stock_sedan_taycan", "stock", "car", "#C8CCD0", "satin", specSummary = "1,019 HP / Satin", previewKey = "taycan_gt"),
+                SavedBuild("build_defender_v8", "Defender 110 V8", "stock_suv_defender", "stock", "car", "#1D2E48", "matte", specSummary = "6 Zones / Matte", previewKey = "defender_v8"),
+                SavedBuild("build_m4_csl", "BMW M4 CSL", "stock_coupe_m4csl", "stock", "car", "#17191E", "gloss", specSummary = "543 HP / Gloss", previewKey = "m4_csl")
+            ),
+            myScans = emptyList(),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp),
+            onOpenBuild = { _, _ -> },
+            onOpenScan = { _, _ -> },
+            onOpenFallbackStock = { _, _ -> }
+        )
     }
 }

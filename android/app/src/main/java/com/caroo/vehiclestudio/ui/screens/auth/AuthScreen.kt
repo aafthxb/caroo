@@ -1,11 +1,11 @@
 package com.caroo.vehiclestudio.ui.screens.auth
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
@@ -30,11 +29,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,18 +43,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.caroo.vehiclestudio.ui.theme.AccentPrimary
-import com.caroo.vehiclestudio.ui.theme.BorderSubtle
-import com.caroo.vehiclestudio.ui.theme.CanvasBg
-import com.caroo.vehiclestudio.ui.theme.JetBrainsMonoFamily
-import com.caroo.vehiclestudio.ui.theme.OnAccent
-import com.caroo.vehiclestudio.ui.theme.SurfaceCard
-import com.caroo.vehiclestudio.ui.theme.TextMuted
-import com.caroo.vehiclestudio.ui.theme.TextPrimary
+import com.caroo.vehiclestudio.ui.theme.CarooSpacing
+import com.caroo.vehiclestudio.ui.theme.CycloramaLitCenter
+import com.caroo.vehiclestudio.ui.theme.OnPrimary
+import com.caroo.vehiclestudio.ui.theme.OnSecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.OnSurface
+import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
+import com.caroo.vehiclestudio.ui.theme.Primary
+import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
+import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
 
 @Composable
 fun AuthScreen(
@@ -63,19 +65,19 @@ fun AuthScreen(
 ) {
     var isSignUp by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("demo@vehiclestudio.app") }
-    var password by remember { mutableStateOf("••••••••") }
+    var email by remember { mutableStateOf("alexei@caroo.studio") }
+    var password by remember { mutableStateOf("password") }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = CanvasBg,
-        unfocusedContainerColor = CanvasBg,
-        focusedBorderColor = AccentPrimary,
-        unfocusedBorderColor = BorderSubtle,
-        focusedTextColor = TextPrimary,
-        unfocusedTextColor = TextPrimary,
-        cursorColor = AccentPrimary,
-        focusedLabelColor = AccentPrimary,
-        unfocusedLabelColor = TextMuted
+        focusedContainerColor = SurfaceContainerHigh,
+        unfocusedContainerColor = SurfaceContainerHigh,
+        focusedBorderColor = Primary,
+        unfocusedBorderColor = Color.Transparent,
+        focusedTextColor = OnSurface,
+        unfocusedTextColor = OnSurface,
+        cursorColor = Primary,
+        focusedLabelColor = Primary,
+        unfocusedLabelColor = OnSurfaceVariant
     )
 
     Box(
@@ -83,7 +85,7 @@ fun AuthScreen(
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(AccentPrimary.copy(alpha = 0.14f), CanvasBg),
+                    colors = listOf(CycloramaLitCenter, ObsidianSurface),
                     radius = 900f
                 )
             )
@@ -94,95 +96,73 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 28.dp),
+                .padding(horizontal = CarooSpacing.xl, vertical = CarooSpacing.xxxl),
             verticalArrangement = Arrangement.Center
         ) {
-            // Brand emblem
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = AccentPrimary,
-                    modifier = Modifier.size(44.dp)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(SecondaryContainer),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.DirectionsCar,
-                            contentDescription = null,
-                            tint = OnAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Caroo Studio",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "360° SCAN & 3D CUSTOMIZER",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = AccentPrimary
+                    Icon(
+                        imageVector = Icons.Rounded.DirectionsCar,
+                        contentDescription = null,
+                        tint = OnSecondaryContainer,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
+                Spacer(modifier = Modifier.width(CarooSpacing.md))
+                Text(
+                    text = "CAROO",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnSurface
+                )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(CarooSpacing.xxl))
 
-            Text(
-                text = if (isSignUp) "Create your garage" else "Welcome back",
-                style = MaterialTheme.typography.displayLarge,
-                color = TextPrimary
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Customize multi-zone stock models or scan your own car or bike in 360°.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Dark Studio Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceCard,
-                border = BorderStroke(1.dp, BorderSubtle),
+                color = SurfaceContainerLow,
+                shape = RoundedCornerShape(20.dp),
+                tonalElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    // Login | Sign Up Toggle
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(CarooSpacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CanvasBg)
-                            .padding(4.dp)
+                            .clip(CircleShape)
+                            .background(SurfaceContainerHigh)
+                            .padding(CarooSpacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
                     ) {
-                        listOf(false to "Sign In", true to "Sign Up").forEach { (tabSignUp, label) ->
-                            val selected = isSignUp == tabSignUp
+                        listOf(false to "Sign In", true to "Create Account").forEach { (signUpTab, label) ->
+                            val active = isSignUp == signUpTab
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (selected) AccentPrimary else CanvasBg)
-                                    .clickable { isSignUp = tabSignUp }
-                                    .padding(vertical = 10.dp),
+                                    .clip(CircleShape)
+                                    .background(if (active) SecondaryContainer else Color.Transparent)
+                                    .clickable { isSignUp = signUpTab }
+                                    .padding(vertical = CarooSpacing.sm),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) OnAccent else TextMuted,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (active) OnSecondaryContainer else OnSurfaceVariant
                                 )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
 
                     if (isSignUp) {
                         OutlinedTextField(
@@ -190,14 +170,13 @@ fun AuthScreen(
                             onValueChange = { name = it },
                             label = { Text("Display Name") },
                             leadingIcon = {
-                                Icon(Icons.Rounded.Person, contentDescription = null, tint = TextMuted)
+                                Icon(Icons.Rounded.Person, contentDescription = null, tint = OnSurfaceVariant)
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = textFieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     OutlinedTextField(
@@ -205,96 +184,69 @@ fun AuthScreen(
                         onValueChange = { email = it },
                         label = { Text("Email") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Email, contentDescription = null, tint = TextMuted)
+                            Icon(Icons.Rounded.Email, contentDescription = null, tint = OnSurfaceVariant)
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
                         label = { Text("Password") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = TextMuted)
+                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = OnSurfaceVariant)
                         },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(CarooSpacing.xs))
 
                     Button(
                         onClick = { onAuthenticated(email, name.takeIf { isSignUp }) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AccentPrimary,
-                            contentColor = OnAccent
+                            containerColor = Primary,
+                            contentColor = OnPrimary
                         ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
+                        contentPadding = PaddingValues(vertical = CarooSpacing.md),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = if (isSignUp) "Create Account" else "Sign In to Showroom",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = OnAccent
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedButton(
-                        onClick = { onAuthenticated("demo@vehiclestudio.app", "Aafthab Rahman") },
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, BorderSubtle),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
+                    TextButton(
+                        onClick = { onAuthenticated("alexei@caroo.studio", "Alexei Kovalenko") },
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = AccentPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Continue as Demo User",
+                            text = "Continue as Alexei Kovalenko",
                             style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary
+                            color = OnSurfaceVariant
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(CarooSpacing.lg))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = SurfaceCard,
-                    border = BorderStroke(1.dp, BorderSubtle)
-                ) {
-                    Text(
-                        text = "PHASE 1 • MOCK AUTH • ZERO BACKEND REQUIRED",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
+            Text(
+                text = "Offline Studio Mode — No backend required",
+                style = MaterialTheme.typography.bodySmall,
+                color = OnSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

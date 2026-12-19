@@ -1,0 +1,274 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAROO — Account</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#D4E4F7',
+        'on-primary': '#0F1115',
+        'secondary': '#9AA0A8',
+        'on-secondary': '#0F1115',
+        'secondary-container': '#2B394A',
+        'on-secondary-container': '#D4E4F7',
+        'surface': '#0F1115',
+        'on-surface': '#F1F3F5',
+        'on-surface-variant': '#9AA0A8',
+        'surface-container-low': '#181B21',
+        'surface-container': '#181B21',
+        'surface-container-mid': '#1C2027',
+        'surface-container-high': '#21252D',
+        'surface-container-highest': '#2B394A',
+        'outline': '#2A2F38',
+        'outline-variant': '#21252D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '12px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'dock-clear': '96px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'tab-spring': '380ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'tab-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'tab-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface pt-md flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Material 3 ModalBottomSheet (28px top radius) -->
+    <div class="flex-1 bg-surface-container-high rounded-t-xl px-xl pt-md pb-3xl flex flex-col gap-2xl">
+
+      <!-- Centered Drag Handle -->
+      <div class="flex justify-center">
+        <span class="w-9 h-1 rounded-full bg-on-surface-variant/40 block" aria-hidden="true"></span>
+      </div>
+
+      <!-- Back Arrow + Account Title -->
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-md">
+          <a href="../home-showroom/HomeShowroom.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Home" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </a>
+          <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Account</h1>
+        </div>
+        <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">v0.13</span>
+      </header>
+
+      <main class="flex flex-col gap-2xl">
+
+        <!-- Tonal Profile Block -->
+        <section aria-label="Profile">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low rounded-md p-lg flex items-center gap-lg">
+            <div class="w-14 h-14 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="font-headline text-headline-md text-on-secondary-container" data-design-text-token="headline-md">AK</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Alexei Kovalenko</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">alexei@caroo.studio</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- 3-Column Stat Row -->
+        <section aria-label="Studio statistics" class="grid grid-cols-3 gap-md items-stretch">
+          <div class="bg-surface-container-low rounded-md p-md flex flex-col gap-xs">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">12</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Saved Builds</span>
+          </div>
+          <div class="bg-surface-container-low rounded-md p-md flex flex-col gap-xs">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">7</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">360° Scans</span>
+          </div>
+          <div class="bg-surface-container-low rounded-md p-md flex flex-col gap-xs">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">4/12</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Garage Slots</span>
+          </div>
+        </section>
+
+        <!-- Preferences -->
+        <section aria-label="Preferences" class="flex flex-col gap-sm">
+          <h2 class="font-body text-label-sm text-on-surface-variant px-xs" data-design-text-token="label-sm">Preferences</h2>
+
+          <div class="bg-surface-container-low rounded-md divide-y divide-outline">
+            <!-- Studio Lighting Switch -->
+            <div class="p-lg flex items-center justify-between gap-md">
+              <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Studio Lighting</span>
+              <button id="lighting-toggle" type="button" role="switch" aria-checked="true" aria-label="Toggle Studio Lighting" class="w-12 h-7 rounded-full bg-primary p-1 flex items-center justify-end transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+            </div>
+
+            <!-- Measurement Units Segmented Toggle -->
+            <div class="p-lg flex items-center justify-between gap-md">
+              <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Units</span>
+              <div class="inline-flex p-xs rounded-full bg-surface-container-high" role="group" aria-label="Measurement units">
+                <button type="button" data-unit="metric" class="unit-btn px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-body text-label-sm transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">Metric</span>
+                </button>
+                <button type="button" data-unit="imperial" class="unit-btn px-md py-xs rounded-full text-on-surface-variant font-body text-label-sm hover:text-on-surface transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">Imperial</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bridge Status -->
+            <div class="p-lg flex items-center justify-between gap-md">
+              <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Bridge Status</span>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Connected</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- App & Updates + Developer Options -->
+        <section aria-label="App and Updates" class="flex flex-col gap-sm">
+          <h2 class="font-body text-label-sm text-on-surface-variant px-xs" data-design-text-token="label-sm">App &amp; Updates</h2>
+
+          <div class="bg-surface-container-low rounded-md divide-y divide-outline">
+            <div class="p-lg flex items-center justify-between gap-md">
+              <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Version</span>
+              <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">0.13</span>
+            </div>
+
+            <a href="../update-available/UpdateAvailable.html" class="p-lg flex items-center justify-between gap-md hover:bg-surface-container-highest transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Check for Updates</span>
+              <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">chevron_right</span>
+            </a>
+
+            <div>
+              <button id="dev-accordion-btn" type="button" aria-expanded="false" aria-controls="dev-accordion-panel" class="w-full p-lg flex items-center justify-between gap-md text-left hover:bg-surface-container-highest transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Developer Options</span>
+                <span id="dev-accordion-icon" class="material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+              </button>
+
+              <div id="dev-accordion-panel" hidden class="px-lg pb-lg pt-xs border-t border-outline flex flex-col gap-sm">
+                <div class="flex items-center justify-between py-xs">
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Wireframe Overlay</span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Off</span>
+                </div>
+                <div class="flex items-center justify-between py-xs">
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Mesh Tolerance</span>
+                  <span class="font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">0.4 mm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sign Out -->
+        <section aria-label="Account actions">
+          <button type="button" class="w-full bg-surface-container-low rounded-full py-md px-xl font-body text-label-lg text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-lg">Sign Out</span>
+          </button>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const unitBtns = Array.from(document.querySelectorAll('.unit-btn'));
+      unitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          unitBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('bg-secondary-container', active);
+            b.classList.toggle('text-on-secondary-container', active);
+            b.classList.toggle('text-on-surface-variant', !active);
+          });
+        });
+      });
+
+      const toggle = document.getElementById('lighting-toggle');
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const checked = toggle.getAttribute('aria-checked') === 'true';
+          const next = !checked;
+          toggle.setAttribute('aria-checked', next ? 'true' : 'false');
+          toggle.classList.toggle('bg-primary', next);
+          toggle.classList.toggle('justify-end', next);
+          toggle.classList.toggle('bg-surface-container-highest', !next);
+          toggle.classList.toggle('justify-start', !next);
+          const thumb = toggle.querySelector('span');
+          if (thumb) {
+            thumb.classList.toggle('bg-on-primary', next);
+            thumb.classList.toggle('bg-on-surface-variant', !next);
+          }
+        });
+      }
+
+      const accBtn = document.getElementById('dev-accordion-btn');
+      const accPanel = document.getElementById('dev-accordion-panel');
+      const accIcon = document.getElementById('dev-accordion-icon');
+      if (accBtn && accPanel && accIcon) {
+        accBtn.addEventListener('click', () => {
+          const expanded = accBtn.getAttribute('aria-expanded') === 'true';
+          accBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          accPanel.hidden = expanded;
+          accIcon.style.transform = expanded ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
