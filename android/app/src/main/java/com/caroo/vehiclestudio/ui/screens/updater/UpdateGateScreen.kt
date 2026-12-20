@@ -13,18 +13,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,12 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.data.updater.DownloadState
+import com.caroo.vehiclestudio.data.updater.GitHubReleaseChecker
 import com.caroo.vehiclestudio.data.updater.ReleaseUpdateInfo
 import com.caroo.vehiclestudio.ui.components.rememberSingleFlightGuard
 import com.caroo.vehiclestudio.ui.theme.CarooSpacing
@@ -153,7 +160,8 @@ fun ForcedUpdateModal(
     uiState: UpdaterUiState,
     onStartDownload: () -> Unit,
     onRetryInstall: () -> Unit,
-    onExitPreview: () -> Unit
+    onExitPreview: () -> Unit,
+    currentVersionName: String = BuildConfig.VERSION_NAME
 ) {
     val release = uiState.pendingUpdate ?: return
 
@@ -181,6 +189,7 @@ fun ForcedUpdateModal(
         ) {
             UpdateModalCard(
                 release = release,
+                currentVersionName = currentVersionName,
                 downloadState = uiState.downloadState,
                 isManualPreview = uiState.isManualPreview,
                 onStartDownload = onStartDownload,
@@ -198,7 +207,8 @@ internal fun UpdateModalCard(
     isManualPreview: Boolean,
     onStartDownload: () -> Unit,
     onRetryInstall: () -> Unit,
-    onExitPreview: () -> Unit
+    onExitPreview: () -> Unit,
+    currentVersionName: String = BuildConfig.VERSION_NAME
 ) {
     val actionStage = remember(downloadState) { UpdateModalActionStage.from(downloadState) }
     val actionClickGuard = rememberSingleFlightGuard()
@@ -209,7 +219,13 @@ internal fun UpdateModalCard(
             .filter { it.isNotEmpty() }
             .toList()
     }
-    val sizeSuffix = if (release.apkSizeBytes > 0L) " — ${formatMb(release.apkSizeBytes)} MB" else ""
+    val currentVersionTag = remember(currentVersionName) {
+        GitHubReleaseChecker.formatVersionTag(currentVersionName)
+    }
+    val remoteVersionTag = remember(release.versionName) {
+        GitHubReleaseChecker.formatVersionTag(release.versionName)
+    }
+    val sizeText = if (release.apkSizeBytes > 0L) "${formatMb(release.apkSizeBytes)} MB" else null
 
     Surface(
         shape = RoundedCornerShape(28.dp),
@@ -222,81 +238,177 @@ internal fun UpdateModalCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(CarooSpacing.xxl),
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
         ) {
-            // Tonal SecondaryContainer Update Icon Circle
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(SecondaryContainer),
-                contentAlignment = Alignment.Center
+            // Header Row: Rounded-square tonal icon box + title/subtitle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.SystemUpdate,
-                    contentDescription = null,
-                    tint = OnSecondaryContainer,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-
-            // Headline & Plain-Text Version Subtitle
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
-            ) {
-                Text(
-                    text = "Update Available",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = OnSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "Version ${release.versionName}$sizeSuffix",
-                    style = MaterialTheme.typography.bodyMedium.tabularNums(),
-                    color = OnSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Nested Tonal Release Notes Block (16dp radius, em-dash items, zero bullet dots)
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = SurfaceContainerLow,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 180.dp)
-            ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(CarooSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SecondaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = OnSecondaryContainer,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "What is new",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Update Available",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = OnSurface
+                    )
+                    Text(
+                        text = "A new version is ready",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = OnSurfaceVariant
                     )
-                    noteLines.forEach { line ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(CarooSpacing.sm),
-                            verticalAlignment = Alignment.Top
+                }
+            }
+
+            // Centered Version Transition Row: Current -> New
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
+                    ) {
+                        Text(
+                            text = "Current",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OnSurfaceVariant
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = SurfaceContainerLow,
+                            tonalElevation = 0.dp
                         ) {
-                            Text(
-                                text = "—",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnSurfaceVariant
-                            )
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnSurface
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .padding(horizontal = CarooSpacing.lg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = currentVersionTag,
+                                    style = MaterialTheme.typography.labelLarge.tabularNums(),
+                                    color = OnSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier.height(34.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "to",
+                            tint = OnSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)
+                    ) {
+                        Text(
+                            text = "New",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OnSurfaceVariant
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(percent = 50),
+                            color = SecondaryContainer,
+                            tonalElevation = 0.dp
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .padding(horizontal = CarooSpacing.lg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = remoteVersionTag,
+                                    style = MaterialTheme.typography.labelLarge.tabularNums(),
+                                    color = OnSecondaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
+                if (sizeText != null) {
+                    Text(
+                        text = sizeText,
+                        style = MaterialTheme.typography.bodySmall.tabularNums(),
+                        color = OnSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            // What's New Section
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+            ) {
+                Text(
+                    text = "What's New",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = OnSurface
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SurfaceContainerLow,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(CarooSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+                    ) {
+                        noteLines.forEach { line ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(CarooSpacing.sm),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = "—",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnSurfaceVariant
+                                )
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnSurface
+                                )
+                            }
                         }
                     }
                 }
@@ -316,17 +428,22 @@ internal fun UpdateModalCard(
                     is UpdateModalActionStage.Idle -> {
                         Button(
                             onClick = { actionClickGuard.run(onStartDownload) },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(percent = 50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Primary,
                                 contentColor = OnPrimary
                             ),
-                            contentPadding = PaddingValues(
-                                horizontal = CarooSpacing.xl,
-                                vertical = CarooSpacing.md
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                            contentPadding = PaddingValues(horizontal = CarooSpacing.xl),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(CarooSpacing.sm))
                             Text(
                                 text = "Download & Install",
                                 style = MaterialTheme.typography.labelLarge
@@ -415,16 +532,15 @@ internal fun UpdateModalCard(
                     is UpdateModalActionStage.ReadyToInstall -> {
                         Button(
                             onClick = { actionClickGuard.run(onRetryInstall) },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(percent = 50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Primary,
                                 contentColor = OnPrimary
                             ),
-                            contentPadding = PaddingValues(
-                                horizontal = CarooSpacing.xl,
-                                vertical = CarooSpacing.md
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                            contentPadding = PaddingValues(horizontal = CarooSpacing.xl),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
                         ) {
                             Text(
                                 text = if (stage.isSimulated) "Done Previewing" else "Install Update",
@@ -452,16 +568,15 @@ internal fun UpdateModalCard(
                             }
                             Button(
                                 onClick = { actionClickGuard.run(onStartDownload) },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(percent = 50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Primary,
                                     contentColor = OnPrimary
                                 ),
-                                contentPadding = PaddingValues(
-                                    horizontal = CarooSpacing.xl,
-                                    vertical = CarooSpacing.md
-                                ),
-                                modifier = Modifier.fillMaxWidth()
+                                contentPadding = PaddingValues(horizontal = CarooSpacing.xl),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
                             ) {
                                 Text(
                                     text = "Retry Download",
@@ -495,12 +610,12 @@ private fun formatMb(bytes: Long): String {
 }
 
 private val PreviewRelease = ReleaseUpdateInfo(
-    versionName = "0.14",
-    versionCode = 14,
-    title = "Material 3 Expressive v0.14",
+    versionName = "0.16",
+    versionCode = 6,
+    title = "Release v0.16",
     releaseNotes = "Material 3 Expressive dark theme\nSmoother bottom-bar transitions\nCleaner Explore grid layout",
     apkDownloadUrl = "",
-    apkFileName = "Caroo-v0.14.apk",
+    apkFileName = "Caroo-v0.16.apk",
     apkSizeBytes = 18_400_000L,
     isSimulatedPreview = true
 )
@@ -512,6 +627,7 @@ fun UpdateAvailableIdlePreview() {
         Box(modifier = Modifier.padding(20.dp)) {
             UpdateModalCard(
                 release = PreviewRelease,
+                currentVersionName = "0.15",
                 downloadState = DownloadState.Idle,
                 isManualPreview = true,
                 onStartDownload = {},
@@ -529,6 +645,7 @@ fun UpdateAvailableDownloadingPreview() {
         Box(modifier = Modifier.padding(20.dp)) {
             UpdateModalCard(
                 release = PreviewRelease,
+                currentVersionName = "0.15",
                 downloadState = DownloadState.Downloading(11_776_000L, 18_400_000L, 64),
                 isManualPreview = true,
                 onStartDownload = {},
@@ -546,6 +663,7 @@ fun UpdateAvailableReadyPreview() {
         Box(modifier = Modifier.padding(20.dp)) {
             UpdateModalCard(
                 release = PreviewRelease,
+                currentVersionName = "0.15",
                 downloadState = DownloadState.ReadyToInstall(apkFile = null, isSimulated = false),
                 isManualPreview = false,
                 onStartDownload = {},

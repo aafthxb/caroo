@@ -15,8 +15,8 @@ android {
         applicationId = "com.caroo.vehiclestudio"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.14"
+        versionCode = 6
+        versionName = "0.16"
         buildConfigField("String", "DEFAULT_CUSTOMIZER_URL", "\"http://10.0.2.2:3000\"")
         buildConfigField("String", "GITHUB_RELEASE_REPO", "\"aafthxb/caroo\"")
 

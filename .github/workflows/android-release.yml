@@ -46,6 +46,18 @@ jobs:
           keyPassword=$CAROO_KEY_PASSWORD
           EOF
 
+      - name: Verify build.gradle.kts versionName matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          TAG_VERSION="${TAG_VERSION#V}"
+          GRADLE_VERSION="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          echo "Tag version: $TAG_VERSION | Gradle versionName: $GRADLE_VERSION"
+          if [ -z "$GRADLE_VERSION" ] || [ "$GRADLE_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Release tag '$GITHUB_REF_NAME' ($TAG_VERSION) does not match versionName '$GRADLE_VERSION' in android/app/build.gradle.kts"
+            exit 1
+          fi
+
       - name: Build release APK
         run: gradle assembleRelease --no-daemon
 

@@ -184,4 +184,34 @@ class UpdateModalStateMachineTest {
         assertTrue(cleaned.contains("Smoother bottom-bar transitions"))
         assertTrue(cleaned.contains("Cleaner Explore grid layout"))
     }
+
+    @Test
+    fun versionComparisonHandlesSameNewerOlderAndPatchVariants() {
+        // Same version with leading 'v' prefix must NOT trigger an update
+        assertFalse(GitHubReleaseChecker.isNewerVersion(remote = "v0.15", installed = "0.15"))
+        assertEquals(0, GitHubReleaseChecker.compareVersions(remote = "v0.15", installed = "0.15"))
+
+        // Remote strictly newer -> update available
+        assertTrue(GitHubReleaseChecker.isNewerVersion(remote = "v0.15", installed = "0.14"))
+        assertTrue(GitHubReleaseChecker.compareVersions(remote = "v0.15", installed = "0.14") > 0)
+
+        // Remote older than installed -> no update
+        assertFalse(GitHubReleaseChecker.isNewerVersion(remote = "v0.14", installed = "0.15"))
+        assertTrue(GitHubReleaseChecker.compareVersions(remote = "v0.14", installed = "0.15") < 0)
+
+        // Implicit .0 patch equivalence -> no update
+        assertFalse(GitHubReleaseChecker.isNewerVersion(remote = "v0.15", installed = "0.15.0"))
+        assertEquals(0, GitHubReleaseChecker.compareVersions(remote = "v0.15", installed = "0.15.0"))
+    }
+
+    @Test
+    fun versionComparisonNormalizesWhitespaceCaseAndNumericSegments() {
+        assertFalse(GitHubReleaseChecker.isNewerVersion(remote = " V 0.15 ", installed = "v0.15"))
+        assertTrue(GitHubReleaseChecker.isNewerVersion(remote = "v0.10", installed = "v0.9"))
+        assertFalse(GitHubReleaseChecker.isNewerVersion(remote = "v0.9", installed = "v0.10"))
+
+        assertEquals("v0.14", GitHubReleaseChecker.formatVersionTag("0.14"))
+        assertEquals("v0.15", GitHubReleaseChecker.formatVersionTag("v0.15"))
+        assertEquals("v0.15", GitHubReleaseChecker.formatVersionTag(" V 0.15 "))
+    }
 }

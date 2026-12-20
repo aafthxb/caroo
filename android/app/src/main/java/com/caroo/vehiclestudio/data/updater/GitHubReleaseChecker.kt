@@ -58,9 +58,9 @@ object GitHubReleaseChecker {
         .build()
 
     fun mockPreviewRelease(): ReleaseUpdateInfo = ReleaseUpdateInfo(
-        versionName = "0.14",
+        versionName = "0.16",
         versionCode = BuildConfig.VERSION_CODE + 1,
-        title = "Material 3 Expressive v0.14",
+        title = "Material 3 Expressive v0.16",
         releaseNotes = cleanReleaseNotes(
             buildString {
                 appendLine("- Material 3 Expressive dark theme")
@@ -68,8 +68,8 @@ object GitHubReleaseChecker {
                 append("- Cleaner Explore grid layout")
             }
         ),
-        apkDownloadUrl = "mock://preview/Caroo-v0.14.apk",
-        apkFileName = "Caroo-v0.14.apk",
+        apkDownloadUrl = "mock://preview/Caroo-v0.16.apk",
+        apkFileName = "Caroo-v0.16.apk",
         apkSizeBytes = 18_400_000L,
         isSimulatedPreview = true
     )
@@ -148,6 +148,11 @@ object GitHubReleaseChecker {
 
     internal fun normalizeVersion(tag: String): String {
         return tag.trim().trimStart { it == 'v' || it == 'V' }.trim()
+    }
+
+    internal fun formatVersionTag(version: String): String {
+        val normalized = normalizeVersion(version)
+        return if (normalized.isEmpty()) "v0" else "v$normalized"
     }
 
     internal fun parseSemanticVersion(version: String): List<Int> {
