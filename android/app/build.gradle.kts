@@ -15,8 +15,8 @@ android {
         applicationId = "com.caroo.vehiclestudio"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.16"
+        versionCode = 7
+        versionName = "0.17"
         buildConfigField("String", "DEFAULT_CUSTOMIZER_URL", "\"http://10.0.2.2:3000\"")
         buildConfigField("String", "GITHUB_RELEASE_REPO", "\"aafthxb/caroo\"")
 
@@ -69,7 +69,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("glb", "gltf", "ktx", "filamat")
+        noCompress += listOf("glb", "gltf", "bin", "ktx", "filamat")
     }
 
     packaging {

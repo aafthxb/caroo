@@ -1,7 +1,6 @@
 package com.caroo.vehiclestudio.data.studio
 
 import androidx.annotation.DrawableRes
-import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.ui.components.VehicleImageResolver
 
 /**
@@ -91,11 +90,7 @@ class OfflineReferenceStudioAssetRepository : StudioAssetRepository {
 
 class LocalGlbStudioAssetRepository(
     private val fallbackRepository: OfflineReferenceStudioAssetRepository = OfflineReferenceStudioAssetRepository(),
-    private val localGlbAssetByVehicleId: Map<String, String> = if (BuildConfig.DEBUG) {
-        DEFAULT_LOCAL_GLB_ASSETS
-    } else {
-        emptyMap()
-    }
+    private val localGlbAssetByVehicleId: Map<String, String> = DEFAULT_LOCAL_GLB_ASSETS
 ) : StudioAssetRepository {
 
     override fun resolveAsset(

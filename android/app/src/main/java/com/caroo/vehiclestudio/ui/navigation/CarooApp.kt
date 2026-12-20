@@ -74,10 +74,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.data.repository.StudioRepository
 import com.caroo.vehiclestudio.data.studio.LocalGlbStudioAssetRepository
-import com.caroo.vehiclestudio.data.studio.OfflineReferenceStudioAssetRepository
 import com.caroo.vehiclestudio.data.studio.PaintFinish
 import com.caroo.vehiclestudio.data.studio.StudioAssetRepository
 import com.caroo.vehiclestudio.data.studio.StudioCatalogOptions
@@ -155,11 +153,7 @@ fun CarooApp(
     updateViewModel: UpdateViewModel = viewModel()
 ) {
     val assetRepository: StudioAssetRepository = remember {
-        if (BuildConfig.DEBUG) {
-            LocalGlbStudioAssetRepository()
-        } else {
-            OfflineReferenceStudioAssetRepository()
-        }
+        LocalGlbStudioAssetRepository()
     }
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -317,14 +311,11 @@ fun CarooApp(
                                         CarooBottomNavigationBar(
                                             activeTab = activeTab,
                                             onSelectTab = { selected ->
-                                                navGuard.run {
-                                                    if (selected == HomeTab.EXPLORE && activeTab != HomeTab.EXPLORE) {
-                                                        exploreStyle = "all"
-                                                    }
-                                                    if (activeTab != selected) {
-                                                        activeTab = selected
-                                                    }
+                                                if (activeTab == selected) return@CarooBottomNavigationBar
+                                                if (selected == HomeTab.EXPLORE) {
+                                                    exploreStyle = "all"
                                                 }
+                                                activeTab = selected
                                             },
                                             modifier = Modifier
                                                 .carooRenderInSharedOverlay(zIndexInOverlay = 1f)
@@ -645,7 +636,10 @@ private fun CarooBottomNavigationBar(
                 val selected = tab == activeTab
                 NavigationBarItem(
                     selected = selected,
-                    onClick = { onSelectTab(tab) },
+                    onClick = {
+                        if (activeTab == tab) return@NavigationBarItem
+                        onSelectTab(tab)
+                    },
                     icon = {
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
