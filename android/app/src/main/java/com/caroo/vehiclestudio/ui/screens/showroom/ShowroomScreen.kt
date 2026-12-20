@@ -1,6 +1,7 @@
 package com.caroo.vehiclestudio.ui.screens.showroom
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,10 +61,12 @@ import com.caroo.vehiclestudio.data.model.SavedBuild
 import com.caroo.vehiclestudio.data.model.ScannedVehicle
 import com.caroo.vehiclestudio.data.model.StockVehicle
 import com.caroo.vehiclestudio.data.model.bodyStyleLabel
+import com.caroo.vehiclestudio.data.studio.LocalGlbStudioAssetRepository
 import com.caroo.vehiclestudio.ui.components.CarooStudioImage
 import com.caroo.vehiclestudio.ui.components.VehicleImageResolver
 import com.caroo.vehiclestudio.ui.components.carooSharedBounds
 import com.caroo.vehiclestudio.ui.components.carooSharedElement
+import com.caroo.vehiclestudio.ui.components.rememberSingleFlightGuard
 import com.caroo.vehiclestudio.ui.theme.CarooMotion
 import com.caroo.vehiclestudio.ui.theme.CarooSpacing
 import com.caroo.vehiclestudio.ui.theme.CarooTheme
@@ -71,6 +79,7 @@ import com.caroo.vehiclestudio.ui.theme.Primary
 import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
 import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHigh
+import com.caroo.vehiclestudio.ui.theme.SurfaceContainerHighest
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
 import com.caroo.vehiclestudio.ui.theme.tabularNums
 import java.text.NumberFormat
@@ -79,9 +88,12 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 
 private const val MAX_GARAGE_SLOTS = 12
+private val SpotlightCardHeight = 352.dp
+private val SpotlightImageHeight = 188.dp
 
 private data class StyleTileSpec(
     val id: String,
@@ -95,6 +107,7 @@ private val BrowseStyleSpecs = listOf(
     StyleTileSpec("suv", "SUV", 19),
     StyleTileSpec("coupe", "Coupe", 31)
 )
+private val BrowseStyleRows = BrowseStyleSpecs.chunked(2)
 
 private val ExploreFilterCategories = listOf(
     "all" to "All",
@@ -143,6 +156,82 @@ private fun formatHp(hp: Int?): String {
     }
 }
 
+internal data class SpotlightCardModel(
+    val id: String,
+    val vehicleId: String,
+    val title: String,
+    val subtitle: String,
+    val specLabel: String,
+    val attribution: String?,
+    val is3DReady: Boolean,
+    val bodyStyle: String,
+    val previewKey: String,
+    val build: SavedBuild?,
+    val vehicle: StockVehicle?
+)
+
+internal fun buildSpotlightVehicles(
+    vehicles: List<StockVehicle>,
+    savedBuilds: List<SavedBuild>,
+    isLive3DVehicle: (String) -> Boolean
+): List<SpotlightCardModel> {
+    val carStock = vehicles.filter { it.vehicleType == "car" }
+    val stockById = carStock.associateBy { it.id }
+    val buildByVehicleId = savedBuilds.associateBy { it.vehicleId }
+
+    val priorityIds = listOf(
+        LocalGlbStudioAssetRepository.SWIFT_VEHICLE_ID,
+        "stock_sedan_taycan",
+        "stock_coupe_r8"
+    )
+    val ordered = buildList {
+        priorityIds.forEach { id ->
+            stockById[id]?.let { add(it) }
+        }
+        carStock.forEach { car ->
+            if (size < 3 && none { it.id == car.id }) {
+                add(car)
+            }
+        }
+    }.take(3)
+
+    return ordered.map { car ->
+        val existingBuild = buildByVehicleId[car.id]
+        val is3DReady = isLive3DVehicle(car.id)
+        val finish = (existingBuild?.primaryFinish ?: car.defaultPaints["body_main"]?.finish ?: "gloss")
+            .replaceFirstChar { it.uppercase() }
+        val attribution = if (car.id == LocalGlbStudioAssetRepository.SWIFT_VEHICLE_ID) {
+            LocalGlbStudioAssetRepository.SWIFT_CREATOR_ATTRIBUTION
+        } else {
+            null
+        }
+        val subtitle = when {
+            is3DReady && existingBuild != null -> "Interactive 3D Studio · ${formatEditedAge(existingBuild.updatedAt)}"
+            is3DReady -> "Interactive 3D Studio"
+            existingBuild != null -> "Studio Preview · ${formatEditedAge(existingBuild.updatedAt)}"
+            else -> "${car.make} · ${bodyStyleLabel(car.bodyStyle)} Preview"
+        }
+        val spec = if (is3DReady) {
+            "Live PBR / $finish"
+        } else {
+            "${formatHp(car.horsepower)} / $finish"
+        }
+        SpotlightCardModel(
+            id = existingBuild?.id ?: car.id,
+            vehicleId = car.id,
+            title = car.displayName,
+            subtitle = subtitle,
+            specLabel = spec,
+            attribution = attribution,
+            is3DReady = is3DReady,
+            bodyStyle = car.bodyStyle,
+            previewKey = car.previewKey,
+            build = existingBuild,
+            vehicle = car
+        )
+    }
+}
+
 @Composable
 fun HomeScreen(
     vehicles: List<StockVehicle>,
@@ -152,10 +241,19 @@ fun HomeScreen(
     onContinueBuild: (SavedBuild, sharedKey: String) -> Unit,
     onSelectVehicle: (StockVehicle, sharedKey: String) -> Unit,
     onOpenScanTab: () -> Unit,
-    onSelectStyle: (String) -> Unit
+    onSelectStyle: (String) -> Unit,
+    isLive3DVehicle: (String) -> Boolean = { false }
 ) {
     val carStock = remember(vehicles) { vehicles.filter { it.vehicleType == "car" } }
     val stockById = remember(carStock) { carStock.associateBy { it.id } }
+
+    val spotlightItems = remember(vehicles, savedBuilds, isLive3DVehicle) {
+        buildSpotlightVehicles(
+            vehicles = vehicles,
+            savedBuilds = savedBuilds,
+            isLive3DVehicle = isLive3DVehicle
+        )
+    }
 
     val garageCards = remember(savedBuilds, stockById, carStock) {
         val fromBuilds = savedBuilds.map { build ->
@@ -203,16 +301,21 @@ fun HomeScreen(
         }
     }
 
-    val heroItem = garageCards.firstOrNull()
-    val carouselItems = remember(garageCards, heroItem) {
-        if (heroItem == null) garageCards else garageCards.drop(1)
-    }
+    val carouselItems = garageCards
     val usedSlots = remember(savedBuilds, myScans) {
         savedBuilds.size.coerceAtLeast(if (myScans.isNotEmpty()) 1 else 0)
             .coerceAtMost(MAX_GARAGE_SLOTS)
     }
 
     val openCard: (HomeGarageCardModel, String) -> Unit = { item, sharedKey ->
+        when {
+            item.build != null -> onContinueBuild(item.build, sharedKey)
+            item.vehicle != null -> onSelectVehicle(item.vehicle, sharedKey)
+            carStock.isNotEmpty() -> onSelectVehicle(carStock.first(), sharedKey)
+        }
+    }
+
+    val openSpotlight: (SpotlightCardModel, String) -> Unit = { item, sharedKey ->
         when {
             item.build != null -> onContinueBuild(item.build, sharedKey)
             item.vehicle != null -> onSelectVehicle(item.vehicle, sharedKey)
@@ -230,22 +333,106 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(CarooSpacing.xxl)
     ) {
-        // Large 20dp Tonal Hero Card
-        if (heroItem != null) {
-            item {
-                val heroSharedKey = "hero-${heroItem.id}"
-                Box(modifier = Modifier.padding(horizontal = CarooSpacing.xl)) {
-                    HeroBuildCard(
-                        item = heroItem,
-                        sharedKey = heroSharedKey,
-                        onContinue = { openCard(heroItem, heroSharedKey) }
-                    )
+        // Spotlight Horizontal Pager Carousel (2–3 vehicles)
+        if (spotlightItems.isNotEmpty()) {
+            item(key = "spotlight_section") {
+                val pagerState = rememberPagerState(pageCount = { spotlightItems.size })
+                val currentPage by remember(pagerState) {
+                    derivedStateOf { pagerState.currentPage }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = CarooSpacing.xl),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Text(
+                            text = "Spotlight",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = OnSurface
+                        )
+                        Text(
+                            text = "${currentPage + 1} / ${spotlightItems.size}",
+                            style = MaterialTheme.typography.bodySmall.tabularNums(),
+                            color = OnSurfaceVariant
+                        )
+                    }
+
+                    HorizontalPager(
+                        state = pagerState,
+                        key = { page -> spotlightItems[page].id },
+                        contentPadding = PaddingValues(horizontal = CarooSpacing.xl),
+                        pageSpacing = CarooSpacing.md,
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(SpotlightCardHeight)
+                            .clipToBounds()
+                    ) { page ->
+                        val item = spotlightItems[page]
+                        val sharedKey = "spotlight-${item.id}"
+                        val imageRes = remember(item.vehicleId, item.bodyStyle, item.previewKey) {
+                            VehicleImageResolver.resolvePrimaryImage(
+                                vehicleId = item.vehicleId,
+                                bodyStyle = item.bodyStyle,
+                                previewKey = item.previewKey
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(SpotlightCardHeight)
+                                .clipToBounds()
+                                .graphicsLayer {
+                                    val pageOffset = abs(pagerState.getOffsetDistanceInPages(page)).coerceIn(0f, 1f)
+                                    val scale = 1f - 0.03f * pageOffset
+                                    scaleX = scale
+                                    scaleY = scale
+                                    alpha = 1f - 0.14f * pageOffset
+                                    clip = true
+                                }
+                        ) {
+                            SpotlightVehicleCard(
+                                item = item,
+                                imageRes = imageRes,
+                                sharedKey = sharedKey,
+                                onOpen = { openSpotlight(item, sharedKey) }
+                            )
+                        }
+                    }
+
+                    if (spotlightItems.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(spotlightItems.size) { index ->
+                                val active = index == currentPage
+                                val dotWidth by animateDpAsState(
+                                    targetValue = if (active) 20.dp else 6.dp,
+                                    animationSpec = CarooMotion.SheetSnapSpring,
+                                    label = "spotlight_dot_width"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .padding(horizontal = 3.dp)
+                                        .height(6.dp)
+                                        .width(dotWidth)
+                                        .clip(CircleShape)
+                                        .background(if (active) Primary else SurfaceContainerHighest)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
         // Tonal Action Strip: Scan Your Car in 360°
-        item {
+        item(key = "quick_scan_strip") {
             Box(modifier = Modifier.padding(horizontal = CarooSpacing.xl)) {
                 QuickScanStrip(onClick = onOpenScanTab)
             }
@@ -253,7 +440,7 @@ fun HomeScreen(
 
         // Your Garage Horizontal Carousel
         if (carouselItems.isNotEmpty()) {
-            item {
+            item(key = "your_garage_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)) {
                     Row(
                         modifier = Modifier
@@ -278,7 +465,11 @@ fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = CarooSpacing.xl),
                         horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
                     ) {
-                        items(carouselItems, key = { it.id }) { item ->
+                        items(
+                            items = carouselItems,
+                            key = { it.id },
+                            contentType = { "garage_card" }
+                        ) { item ->
                             val sharedKey = "home-garage-${item.id}"
                             GarageCarouselCard(
                                 item = item,
@@ -292,7 +483,7 @@ fun HomeScreen(
         }
 
         // 2x2 Browse Styles Grid
-        item {
+        item(key = "browse_styles_section") {
             Column(
                 modifier = Modifier.padding(horizontal = CarooSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)
@@ -303,7 +494,7 @@ fun HomeScreen(
                     color = OnSurface
                 )
 
-                BrowseStyleSpecs.chunked(2).forEach { pair ->
+                BrowseStyleRows.forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
@@ -325,10 +516,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HeroBuildCard(
-    item: HomeGarageCardModel,
+private fun SpotlightVehicleCard(
+    item: SpotlightCardModel,
+    imageRes: Int,
     sharedKey: String,
-    onContinue: () -> Unit
+    onOpen: () -> Unit
 ) {
     val cardShape = RoundedCornerShape(20.dp)
     Surface(
@@ -337,36 +529,69 @@ private fun HeroBuildCard(
         tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .height(SpotlightCardHeight)
+            .clip(cardShape)
             .carooSharedBounds(key = "vehicle-container-$sharedKey", clipShape = cardShape)
-            .clickable(onClick = onContinue)
+            .clickable(onClick = onOpen)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(192.dp)
+                    .height(SpotlightImageHeight)
+                    .clipToBounds()
                     .background(SurfaceContainerHigh)
             ) {
                 CarooStudioImage(
-                    resId = item.imageRes,
-                    contentDescription = "${item.title} studio profile",
+                    resId = imageRes,
+                    contentDescription = "${item.title} spotlight cover",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
                         .carooSharedElement(key = "vehicle-image-$sharedKey")
                 )
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(CarooSpacing.md)
+                        .clip(CircleShape)
+                        .background(
+                            if (item.is3DReady) Primary else ObsidianSurface.copy(alpha = 0.84f)
+                        )
+                        .padding(horizontal = CarooSpacing.md, vertical = CarooSpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (item.is3DReady) {
+                        Icon(
+                            imageVector = Icons.Rounded.ViewInAr,
+                            contentDescription = null,
+                            tint = OnPrimary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Text(
+                        text = if (item.is3DReady) "3D Ready" else "Preview",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.is3DReady) OnPrimary else OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .padding(CarooSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.xs)) {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = OnSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -374,8 +599,17 @@ private fun HeroBuildCard(
                     )
                     Text(
                         text = item.subtitle,
-                        style = MaterialTheme.typography.bodyMedium.tabularNums(),
-                        color = OnSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall.tabularNums(),
+                        color = OnSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (!item.attribution.isNullOrBlank()) "3D Model: ${item.attribution}" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnSurfaceVariant.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -388,16 +622,19 @@ private fun HeroBuildCard(
                         text = item.specLabel,
                         style = MaterialTheme.typography.bodySmall.tabularNums(),
                         color = OnSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = CarooSpacing.md)
                     )
+                    val openGuard = rememberSingleFlightGuard()
                     Button(
-                        onClick = onContinue,
+                        onClick = { openGuard.run(onOpen) },
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Primary,
-                            contentColor = OnPrimary
+                            containerColor = if (item.is3DReady) Primary else SecondaryContainer,
+                            contentColor = if (item.is3DReady) OnPrimary else OnSecondaryContainer
                         ),
                         contentPadding = PaddingValues(
                             horizontal = CarooSpacing.xl,
@@ -405,8 +642,10 @@ private fun HeroBuildCard(
                         )
                     ) {
                         Text(
-                            text = "Continue Build",
-                            style = MaterialTheme.typography.labelLarge
+                            text = if (item.is3DReady) "Open 3D Studio" else "Open Preview",
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -590,6 +829,7 @@ fun ExploreScreen(
     val showcaseVehicles = remember(vehicles) {
         val cars = vehicles.filter { it.vehicleType == "car" }
         val catalogIds = listOf(
+            LocalGlbStudioAssetRepository.SWIFT_VEHICLE_ID,
             "stock_coupe_r8",
             "stock_sedan_taycan",
             "stock_hatch_civic",
@@ -598,7 +838,7 @@ fun ExploreScreen(
             "stock_coupe_m4csl"
         )
         val matched = catalogIds.mapNotNull { id -> cars.firstOrNull { it.id == id } }
-        val extras = cars.filter { it.id !in catalogIds && it.id != "stock_coupe_gt3rs" && it.id != "stock_suv_defender" }
+        val extras = cars.filter { it.id !in catalogIds && it.id != "stock_suv_defender" }
         if (matched.isNotEmpty()) matched + extras else cars
     }
 
@@ -617,6 +857,7 @@ fun ExploreScreen(
             styleOk && queryOk
         }
     }
+    val filteredCarRows = remember(filteredCars) { filteredCars.chunked(2) }
 
     LazyColumn(
         modifier = Modifier
@@ -631,7 +872,7 @@ fun ExploreScreen(
         verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
     ) {
         // Material 3 Tonal Pill SearchBar
-        item {
+        item(key = "explore_search_bar") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -679,7 +920,7 @@ fun ExploreScreen(
         }
 
         // Horizontal Scrollable Pill FilterChips
-        item {
+        item(key = "explore_filter_chips") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -717,7 +958,7 @@ fun ExploreScreen(
         }
 
         // Header
-        item {
+        item(key = "explore_header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -738,7 +979,7 @@ fun ExploreScreen(
 
         // 2-Column Tonal Vehicle Grid (16dp radius)
         if (filteredCars.isEmpty()) {
-            item {
+            item(key = "explore_empty") {
                 Surface(
                     color = SurfaceContainerLow,
                     shape = RoundedCornerShape(16.dp),
@@ -766,8 +1007,11 @@ fun ExploreScreen(
                 }
             }
         } else {
-            val rows = filteredCars.chunked(2)
-            items(rows, key = { row -> row.joinToString("-") { it.id } }) { pair ->
+            items(
+                items = filteredCarRows,
+                key = { row -> row.joinToString("-") { it.id } },
+                contentType = { "explore_row" }
+            ) { pair ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(CarooSpacing.md)
@@ -874,7 +1118,7 @@ fun ScanTabScreen(
         verticalArrangement = Arrangement.spacedBy(CarooSpacing.xxl)
     ) {
         // Material 3 360° Scan Launcher Card (20dp radius)
-        item {
+        item(key = "scan_launcher_card") {
             Surface(
                 color = SurfaceContainerLow,
                 shape = RoundedCornerShape(20.dp),
@@ -951,7 +1195,7 @@ fun ScanTabScreen(
 
         // Recent Scans inside Single Tonal Container
         if (myScans.isNotEmpty()) {
-            item {
+            item(key = "recent_scans_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(CarooSpacing.md)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1100,7 +1344,7 @@ fun ScanTabScreen(
 // --- Previews ---
 
 private val PreviewVehicles = listOf(
-    StockVehicle("stock_coupe_gt3rs", "911 GT3 RS", "car", "coupe", "Porsche", "911 GT3 RS", "gt3_rs", "", "", 518, "gt3_rs"),
+    StockVehicle("stock_hatch_swift_2024", "2024 Suzuki Swift Hybrid Plus", "car", "hatchback", "Suzuki", "Swift Hybrid Plus", "swift_hybrid_plus", "", "", 82, "swift_hybrid_plus"),
     StockVehicle("stock_coupe_r8", "Audi R8 V10", "car", "coupe", "Audi", "R8 V10", "audi_r8", "", "", 602, "audi_r8"),
     StockVehicle("stock_sedan_taycan", "Taycan Turbo GT", "car", "sedan", "Porsche", "Taycan Turbo GT", "taycan_gt", "", "", 1019, "taycan_gt"),
     StockVehicle("stock_hatch_civic", "Civic Type R", "car", "hatchback", "Honda", "Civic Type R", "civic_type_r", "", "", 315, "civic_type_r"),
@@ -1111,7 +1355,7 @@ private val PreviewVehicles = listOf(
 )
 
 private val PreviewBuilds = listOf(
-    SavedBuild("build_gt3_rs", "911 GT3 RS", "stock_coupe_gt3rs", "stock", "car", "#C8CCD0", "matte", specSummary = "6 Zones / Matte", previewKey = "gt3_rs"),
+    SavedBuild("build_swift_hybrid_2024", "2024 Suzuki Swift Hybrid Plus", "stock_hatch_swift_2024", "stock", "car", "#1D2E48", "metallic", specSummary = "3D Ready / Metallic", previewKey = "swift_hybrid_plus"),
     SavedBuild("build_taycan_gt", "Taycan Turbo GT", "stock_sedan_taycan", "stock", "car", "#C8CCD0", "satin", specSummary = "1,019 HP / Satin", previewKey = "taycan_gt"),
     SavedBuild("build_defender_v8", "Defender 110 V8", "stock_suv_defender", "stock", "car", "#1D2E48", "matte", specSummary = "6 Zones / Matte", previewKey = "defender_v8"),
     SavedBuild("build_m4_csl", "BMW M4 CSL", "stock_coupe_m4csl", "stock", "car", "#17191E", "gloss", specSummary = "543 HP / Gloss", previewKey = "m4_csl")
@@ -1135,7 +1379,8 @@ fun HomeScreenPreview() {
             onContinueBuild = { _, _ -> },
             onSelectVehicle = { _, _ -> },
             onOpenScanTab = {},
-            onSelectStyle = {}
+            onSelectStyle = {},
+            isLive3DVehicle = { it == LocalGlbStudioAssetRepository.SWIFT_VEHICLE_ID }
         )
     }
 }

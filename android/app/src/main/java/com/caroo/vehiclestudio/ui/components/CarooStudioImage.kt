@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Precision
+import coil.size.Scale
 import com.caroo.vehiclestudio.R
 
 object VehicleImageResolver {
@@ -30,6 +32,7 @@ object VehicleImageResolver {
         val id = vehicleId.trim().lowercase()
 
         return when {
+            key == "swift_hybrid_plus" || id.contains("swift") -> R.drawable.car_swift_hybrid_plus
             key == "gt3_rs" || id.contains("gt3") -> R.drawable.car_gt3_rs_side
             key == "taycan_gt" || id.contains("taycan") -> R.drawable.car_taycan_gt
             key == "defender_v8" || id.contains("defender") -> R.drawable.car_suv_studio
@@ -68,6 +71,12 @@ object VehicleImageResolver {
     ): List<Int> {
         val primary = resolvePrimaryImage(vehicleId, bodyStyle, previewKey)
         val alternates = when (primary) {
+            R.drawable.car_swift_hybrid_plus -> listOf(
+                R.drawable.car_swift_hybrid_plus,
+                R.drawable.car_hatch_white,
+                R.drawable.style_hatchback,
+                R.drawable.car_coupe_dark
+            )
             R.drawable.car_gt3_rs_side -> listOf(
                 R.drawable.car_gt3_rs_side,
                 R.drawable.car_coupe_dark,
@@ -123,12 +132,15 @@ fun CarooStudioImage(
         )
     } else {
         val context = LocalContext.current
-        val cacheKey = "studio_res_$resId"
-        val request = remember(context, resId) {
+        val cacheKey = remember(resId) { "studio_res_$resId" }
+        val request = remember(context, resId, cacheKey) {
             ImageRequest.Builder(context)
                 .data(resId)
                 .memoryCacheKey(cacheKey)
                 .placeholderMemoryCacheKey(cacheKey)
+                .precision(Precision.INEXACT)
+                .scale(Scale.FIT)
+                .allowHardware(true)
                 .crossfade(false)
                 .build()
         }

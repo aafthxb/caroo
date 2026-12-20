@@ -70,7 +70,45 @@ data class GlassTintOption(
     val name: String,
     val vltPercent: Int,
     val overlayAlpha: Float
+) {
+    val tintPercent: Int get() = 100 - vltPercent
+}
+
+data class StudioModelCapabilities(
+    val hasCaliperSlot: Boolean = true,
+    val singleMeshWheels: Boolean = false,
+    val trimOnlyAccents: Boolean = false,
+    val creatorAttribution: String? = null
+) {
+    companion object {
+        val PREVIEW_DEFAULT = StudioModelCapabilities()
+        val SWIFT_LOCAL_GLB = StudioModelCapabilities(
+            hasCaliperSlot = false,
+            singleMeshWheels = true,
+            trimOnlyAccents = true,
+            creatorAttribution = "Ddiaz Design (CC BY-NC-SA)"
+        )
+    }
+}
+
+fun formatRgbToHex(r: Int, g: Int, b: Int): String = String.format(
+    java.util.Locale.US,
+    "#%02X%02X%02X",
+    r.coerceIn(0, 255),
+    g.coerceIn(0, 255),
+    b.coerceIn(0, 255)
 )
+
+fun parseHexToRgb(hex: String): Triple<Int, Int, Int>? {
+    val cleaned = hex.trim().removePrefix("#")
+    if (cleaned.length != 6) return null
+    val parsed = cleaned.toIntOrNull(16) ?: return null
+    return Triple(
+        (parsed shr 16) and 0xFF,
+        (parsed shr 8) and 0xFF,
+        parsed and 0xFF
+    )
+}
 
 object StudioCatalogOptions {
     val primarySwatches: List<PaintSwatchOption> = listOf(
@@ -98,6 +136,13 @@ object StudioCatalogOptions {
         WheelOption("aero_blade_21", "Aero Blade", "21 in / Dark Alloy")
     )
 
+    val wheelFinishes: List<WheelOption> = listOf(
+        WheelOption("mesh_track_20", "Chrome", "Mirror polished alloy"),
+        WheelOption("five_spoke_matte", "Gunmetal", "Brushed titanium grey"),
+        WheelOption("forged_centerlock", "Satin Black", "Low-sheen stealth finish"),
+        WheelOption("aero_blade_21", "Bronze", "Warm satin motorsport bronze")
+    )
+
     val calipers: List<CaliperOption> = listOf(
         CaliperOption("speed_yellow", "Speed Yellow", "#D4A017"),
         CaliperOption("guards_red", "Track Red", "#B92B27"),
@@ -112,19 +157,44 @@ object StudioCatalogOptions {
         BodyKitOption("touring_trim", "Touring Pack", "Subtle ducktail + skirts")
     )
 
+    val trimAccents: List<BodyKitOption> = listOf(
+        BodyKitOption("oem_factory", "OEM Gloss", "Factory gloss black molding"),
+        BodyKitOption("carbon_splitter", "Matte Trim", "Low-sheen matte charcoal"),
+        BodyKitOption("aero_wing_rs", "Blacked-Out", "Deep satin stealth black"),
+        BodyKitOption("touring_trim", "Body Match", "Matches exterior body paint")
+    )
+
     val glassTints: List<GlassTintOption> = listOf(
         GlassTintOption("clear_oem", "Clear OEM", 80, 0.00f),
         GlassTintOption("light_smoke", "Light Smoke", 50, 0.08f),
-        GlassTintOption("medium_tint", "Studio Tint", 35, 0.14f),
-        GlassTintOption("privacy_dark", "Privacy Dark", 15, 0.22f)
+        GlassTintOption("medium_tint", "Studio Tint", 35, 0.16f),
+        GlassTintOption("privacy_dark", "Limo Dark", 5, 0.26f)
     )
 
     fun swatchByHex(hex: String?): PaintSwatchOption {
         if (hex.isNullOrBlank()) return primarySwatches[1]
         val normalized = hex.trim().uppercase()
-        return (primarySwatches + customMixSwatches)
-            .firstOrNull { it.hex.equals(normalized, ignoreCase = true) }
-            ?: primarySwatches[1]
+        val withHash = if (normalized.startsWith("#")) normalized else "#$normalized"
+        val match = (primarySwatches + customMixSwatches)
+            .firstOrNull { it.hex.equals(withHash, ignoreCase = true) }
+        if (match != null) return match
+        val rgb = parseHexToRgb(withHash) ?: return primarySwatches[1]
+        val canonical = formatRgbToHex(rgb.first, rgb.second, rgb.third)
+        return PaintSwatchOption(
+            id = "custom_${canonical.removePrefix("#")}",
+            name = "Custom $canonical",
+            hex = canonical
+        )
+    }
+
+    fun wheelOptionFor(wheelId: String, singleMeshWheels: Boolean): WheelOption {
+        val list = if (singleMeshWheels) wheelFinishes else wheels
+        return list.firstOrNull { it.id == wheelId } ?: list.first()
+    }
+
+    fun bodyOrTrimOptionFor(kitId: String, trimOnlyAccents: Boolean): BodyKitOption {
+        val list = if (trimOnlyAccents) trimAccents else bodyKits
+        return list.firstOrNull { it.id == kitId } ?: list.first()
     }
 }
 
@@ -132,6 +202,7 @@ data class VehicleRenderState(
     val paintName: String = "Chalk Grey",
     val paintHex: String = "#C8CCD0",
     val finish: PaintFinish = PaintFinish.METALLIC,
+    val twoToneRoof: Boolean = false,
     val wheelId: String = StudioCatalogOptions.wheels.first().id,
     val caliperId: String = StudioCatalogOptions.calipers.first().id,
     val bodyKitId: String = StudioCatalogOptions.bodyKits.first().id,
@@ -233,10 +304,13 @@ class StudioHistoryController(initialState: VehicleRenderState) {
             primarySwatch = current.paintHex,
             primaryFinish = current.finish.id,
             activeKitId = current.bodyKitId,
-            zonePaints = mapOf(
-                "body_main" to ZonePaint(hex = current.paintHex, finish = current.finish.id),
-                "brake_calipers" to ZonePaint(hex = caliper.hex, finish = "gloss")
-            ),
+            zonePaints = buildMap {
+                put("body_main", ZonePaint(hex = current.paintHex, finish = current.finish.id))
+                put("brake_calipers", ZonePaint(hex = caliper.hex, finish = "gloss"))
+                if (current.twoToneRoof) {
+                    put("roof", ZonePaint(hex = "#14171D", finish = PaintFinish.GLOSS.id))
+                }
+            },
             activeParts = mapOf(
                 "wheels" to current.wheelId,
                 "body_kit" to current.bodyKitId,

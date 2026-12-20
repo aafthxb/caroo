@@ -2,24 +2,22 @@
   "version": "2.0",
   "vehicles": [
     {
-      "id": "stock_coupe_gt3rs",
-      "display_name": "911 GT3 RS",
+      "id": "stock_hatch_swift_2024",
+      "display_name": "2024 Suzuki Swift Hybrid Plus",
       "vehicle_type": "car",
-      "body_style": "coupe",
-      "make": "Porsche",
-      "model": "911 GT3 RS",
-      "model_tag": "gt3_rs",
-      "glb_url": "/models/stock_coupe_gt3rs.glb",
+      "body_style": "hatchback",
+      "make": "Suzuki",
+      "model": "Swift Hybrid Plus",
+      "model_tag": "swift_hybrid_plus",
+      "glb_url": "/models/2024_suzuki_swift_hybrid_plus.glb",
       "thumbnail_url": "",
-      "horsepower": 518,
-      "preview_key": "gt3_rs",
-      "editable_zones": ["body_main", "roof", "hood", "rims", "brake_calipers", "window_tint"],
+      "horsepower": 82,
+      "preview_key": "swift_hybrid_plus",
+      "editable_zones": ["body_main", "roof", "rims", "trim", "window_tint"],
       "default_paints": {
-        "body_main": { "hex": "#C8CCD0", "finish": "matte" },
-        "roof": { "hex": "#17191E", "finish": "matte" },
-        "hood": { "hex": "#17191E", "finish": "matte" },
-        "rims": { "hex": "#17191E", "finish": "satin" },
-        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
+        "body_main": { "hex": "#1D2E48", "finish": "metallic" },
+        "roof": { "hex": "#14171D", "finish": "gloss" },
+        "rims": { "hex": "#20242B", "finish": "satin" }
       }
     },
     {

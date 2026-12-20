@@ -24,6 +24,8 @@ sealed interface DownloadState {
         val totalBytes: Long,
         val percent: Int
     ) : DownloadState
+    data object Verifying : DownloadState
+    data object Installing : DownloadState
     data class ReadyToInstall(
         val apkFile: File?,
         val isSimulated: Boolean = false
@@ -56,6 +58,8 @@ object ApkDownloader {
                     )
                 )
             }
+            emit(DownloadState.Verifying)
+            delay(180L)
             emit(DownloadState.ReadyToInstall(apkFile = null, isSimulated = true))
             return@flow
         }
@@ -114,6 +118,7 @@ object ApkDownloader {
                     }
                 }
 
+                emit(DownloadState.Verifying)
                 emit(DownloadState.ReadyToInstall(outputFile))
             }
         }.onFailure { err ->

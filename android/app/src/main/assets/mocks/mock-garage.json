@@ -63,24 +63,23 @@
   ],
   "saved_builds": [
     {
-      "id": "build_gt3_rs",
-      "build_name": "911 GT3 RS",
-      "vehicle_id": "stock_coupe_gt3rs",
+      "id": "build_swift_hybrid_2024",
+      "build_name": "2024 Suzuki Swift Hybrid Plus",
+      "vehicle_id": "stock_hatch_swift_2024",
       "source_type": "stock",
       "vehicle_type": "car",
-      "primary_swatch": "#C8CCD0",
-      "primary_finish": "matte",
-      "spec_summary": "6 Zones / Matte",
-      "preview_key": "gt3_rs",
+      "primary_swatch": "#1D2E48",
+      "primary_finish": "metallic",
+      "spec_summary": "3D Ready / Metallic",
+      "preview_key": "swift_hybrid_plus",
       "zone_paints": {
-        "body_main": { "hex": "#C8CCD0", "finish": "matte" },
-        "roof": { "hex": "#17191E", "finish": "matte" },
-        "rims": { "hex": "#17191E", "finish": "satin" },
-        "brake_calipers": { "hex": "#D4A017", "finish": "gloss" }
+        "body_main": { "hex": "#1D2E48", "finish": "metallic" },
+        "roof": { "hex": "#14171D", "finish": "gloss" },
+        "rims": { "hex": "#E4E8EE", "finish": "gloss" }
       },
       "active_parts": {
-        "wheels": "forged_centerlock",
-        "body_kit": "aero_wing_rs",
+        "wheels": "mesh_track_20",
+        "body_kit": "oem_factory",
         "glass": "light_smoke"
       },
       "thumbnail_url": "",

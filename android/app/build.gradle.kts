@@ -68,6 +68,10 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        noCompress += listOf("glb", "gltf", "ktx", "filamat")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -102,6 +106,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.guava.android)
+    implementation(libs.sceneview)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)

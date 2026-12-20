@@ -90,7 +90,7 @@ fun GarageScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(CarooSpacing.lg)
     ) {
-        item {
+        item(key = "garage_header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -110,7 +110,7 @@ fun GarageScreen(
         }
 
         // Material 3 Segmented Pill Switcher
-        item {
+        item(key = "garage_tab_switcher") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -152,14 +152,18 @@ fun GarageScreen(
         when (activeTab) {
             GarageTab.SAVED_BUILDS -> {
                 if (savedBuilds.isEmpty()) {
-                    item {
+                    item(key = "garage_empty_builds") {
                         EmptyGarageCard(
                             title = "No saved builds yet",
                             subtitle = "Open any model from Home or Explore to save a custom configuration."
                         )
                     }
                 } else {
-                    items(savedBuilds, key = { it.id }) { build ->
+                    items(
+                        items = savedBuilds,
+                        key = { it.id },
+                        contentType = { "saved_build" }
+                    ) { build ->
                         val sharedKey = "garage-build-${build.id}"
                         SavedBuildCard(
                             build = build,
@@ -172,14 +176,14 @@ fun GarageScreen(
 
             GarageTab.MY_SCANS -> {
                 if (myScans.isEmpty()) {
-                    item {
+                    item(key = "garage_empty_scans") {
                         EmptyGarageCard(
                             title = "No 360° scans yet",
                             subtitle = "Use the Scan tab to capture your vehicle inside the studio guide."
                         )
                     }
                 } else {
-                    item {
+                    item(key = "garage_scans_list") {
                         Surface(
                             color = SurfaceContainerLow,
                             shape = RoundedCornerShape(16.dp),
@@ -194,7 +198,7 @@ fun GarageScreen(
                                         sharedKey = sharedKey,
                                         onOpenScan = { onOpenScan(scan, sharedKey) },
                                         onOpenFallback = {
-                                            val stockId = scan.fallbackStockId ?: "stock_coupe_gt3rs"
+                                            val stockId = scan.fallbackStockId ?: "stock_hatch_swift_2024"
                                             onOpenFallbackStock(stockId, sharedKey)
                                         }
                                     )
@@ -455,7 +459,7 @@ fun GarageScreenPreview() {
     CarooTheme {
         GarageScreen(
             savedBuilds = listOf(
-                SavedBuild("build_gt3_rs", "911 GT3 RS", "stock_coupe_gt3rs", "stock", "car", "#C8CCD0", "matte", specSummary = "6 Zones / Matte", previewKey = "gt3_rs"),
+                SavedBuild("build_swift_hybrid_2024", "2024 Suzuki Swift Hybrid Plus", "stock_hatch_swift_2024", "stock", "car", "#1D2E48", "metallic", specSummary = "3D Ready / Metallic", previewKey = "swift_hybrid_plus"),
                 SavedBuild("build_taycan_gt", "Taycan Turbo GT", "stock_sedan_taycan", "stock", "car", "#C8CCD0", "satin", specSummary = "1,019 HP / Satin", previewKey = "taycan_gt"),
                 SavedBuild("build_defender_v8", "Defender 110 V8", "stock_suv_defender", "stock", "car", "#1D2E48", "matte", specSummary = "6 Zones / Matte", previewKey = "defender_v8"),
                 SavedBuild("build_m4_csl", "BMW M4 CSL", "stock_coupe_m4csl", "stock", "car", "#17191E", "gloss", specSummary = "543 HP / Gloss", previewKey = "m4_csl")

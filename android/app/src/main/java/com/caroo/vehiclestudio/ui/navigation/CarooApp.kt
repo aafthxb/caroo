@@ -6,8 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,8 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,8 +39,12 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +52,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,20 +60,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.data.repository.StudioRepository
+import com.caroo.vehiclestudio.data.studio.LocalGlbStudioAssetRepository
 import com.caroo.vehiclestudio.data.studio.OfflineReferenceStudioAssetRepository
 import com.caroo.vehiclestudio.data.studio.PaintFinish
 import com.caroo.vehiclestudio.data.studio.StudioAssetRepository
@@ -82,6 +85,7 @@ import com.caroo.vehiclestudio.data.studio.VehicleRenderState
 import com.caroo.vehiclestudio.ui.components.LocalNavAnimatedVisibilityScope
 import com.caroo.vehiclestudio.ui.components.LocalSharedTransitionScope
 import com.caroo.vehiclestudio.ui.components.carooRenderInSharedOverlay
+import com.caroo.vehiclestudio.ui.components.rememberSingleFlightGuard
 import com.caroo.vehiclestudio.ui.screens.auth.AuthScreen
 import com.caroo.vehiclestudio.ui.screens.capture.CaptureHudScreen
 import com.caroo.vehiclestudio.ui.screens.garage.GarageScreen
@@ -99,14 +103,13 @@ import com.caroo.vehiclestudio.ui.theme.OnPrimary
 import com.caroo.vehiclestudio.ui.theme.OnSecondaryContainer
 import com.caroo.vehiclestudio.ui.theme.OnSurface
 import com.caroo.vehiclestudio.ui.theme.OnSurfaceVariant
+import com.caroo.vehiclestudio.ui.theme.OutlineVariant
 import com.caroo.vehiclestudio.ui.theme.Primary
 import com.caroo.vehiclestudio.ui.theme.SecondaryContainer
 import com.caroo.vehiclestudio.ui.theme.Surface as ObsidianSurface
 import com.caroo.vehiclestudio.ui.theme.SurfaceContainerLow
-import com.caroo.vehiclestudio.ui.theme.SurfaceContainerMid
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
-import kotlin.math.abs
 
 @Serializable
 private data object MainShellRoute
@@ -152,7 +155,11 @@ fun CarooApp(
     updateViewModel: UpdateViewModel = viewModel()
 ) {
     val assetRepository: StudioAssetRepository = remember {
-        OfflineReferenceStudioAssetRepository()
+        if (BuildConfig.DEBUG) {
+            LocalGlbStudioAssetRepository()
+        } else {
+            OfflineReferenceStudioAssetRepository()
+        }
     }
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -187,17 +194,43 @@ fun CarooApp(
         }
     }
 
+    val navGuard = rememberSingleFlightGuard()
+
     val openStudio: (vehicleId: String, sourceType: String, buildId: String?, sharedKey: String) -> Unit =
         { vehicleId, sourceType, buildId, sharedKey ->
-            navController.navigate(
-                Studio3DRoute(
-                    vehicleId = vehicleId,
-                    sourceType = sourceType,
-                    buildId = buildId,
-                    sharedKey = sharedKey
-                )
-            )
+            navGuard.run {
+                if (navController.currentBackStackEntry?.destination?.hasRoute<Studio3DRoute>() != true) {
+                    navController.navigate(
+                        Studio3DRoute(
+                            vehicleId = vehicleId,
+                            sourceType = sourceType,
+                            buildId = buildId,
+                            sharedKey = sharedKey
+                        )
+                    ) {
+                        launchSingleTop = true
+                    }
+                }
+            }
         }
+
+    val openCapture: () -> Unit = {
+        navGuard.run {
+            if (navController.currentBackStackEntry?.destination?.hasRoute<CaptureRoute>() != true) {
+                navController.navigate(CaptureRoute) {
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+
+    val popBackSafe: () -> Unit = {
+        navGuard.run {
+            if (navController.previousBackStackEntry != null) {
+                navController.popBackStack()
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -284,10 +317,14 @@ fun CarooApp(
                                         CarooBottomNavigationBar(
                                             activeTab = activeTab,
                                             onSelectTab = { selected ->
-                                                if (selected == HomeTab.EXPLORE && activeTab != HomeTab.EXPLORE) {
-                                                    exploreStyle = "all"
+                                                navGuard.run {
+                                                    if (selected == HomeTab.EXPLORE && activeTab != HomeTab.EXPLORE) {
+                                                        exploreStyle = "all"
+                                                    }
+                                                    if (activeTab != selected) {
+                                                        activeTab = selected
+                                                    }
                                                 }
-                                                activeTab = selected
                                             },
                                             modifier = Modifier
                                                 .carooRenderInSharedOverlay(zIndexInOverlay = 1f)
@@ -315,6 +352,7 @@ fun CarooApp(
                                                 savedBuilds = savedBuilds,
                                                 myScans = myScans,
                                                 contentPadding = innerPadding,
+                                                isLive3DVehicle = { vehicleId -> assetRepository.supportsLive3D(vehicleId) },
                                                 onContinueBuild = { build, sharedKey ->
                                                     openStudio(build.vehicleId, build.sourceType, build.id, sharedKey)
                                                 },
@@ -340,7 +378,7 @@ fun CarooApp(
                                             HomeTab.SCAN -> ScanTabScreen(
                                                 myScans = myScans,
                                                 contentPadding = innerPadding,
-                                                onLaunchCameraScan = { navController.navigate(CaptureRoute) },
+                                                onLaunchCameraScan = openCapture,
                                                 onOpenScan = { scan, sharedKey ->
                                                     openStudio(scan.id, "scan", null, sharedKey)
                                                 }
@@ -416,7 +454,12 @@ fun CarooApp(
                             }
                         }
 
-                        composable<Studio3DRoute> { backStackEntry ->
+                        composable<Studio3DRoute>(
+                            enterTransition = { CarooMotion.StudioFadeEnter },
+                            exitTransition = { CarooMotion.StudioFadeExit },
+                            popEnterTransition = { CarooMotion.StudioFadeEnter },
+                            popExitTransition = { CarooMotion.StudioFadeExit }
+                        ) { backStackEntry ->
                             val route = backStackEntry.toRoute<Studio3DRoute>()
                             val existingBuild = remember(route.buildId, savedBuilds) {
                                 route.buildId?.let { id -> savedBuilds.firstOrNull { it.id == id } }
@@ -430,14 +473,14 @@ fun CarooApp(
                             val displayName = existingBuild?.buildName
                                 ?: stockVehicle?.displayName
                                 ?: scannedVehicle?.name
-                                ?: "911 GT3 RS"
+                                ?: "2024 Suzuki Swift Hybrid Plus"
                             val bodyStyle = stockVehicle?.bodyStyle
                                 ?: scannedVehicle?.bodyStyle
-                                ?: "coupe"
+                                ?: "hatchback"
                             val previewKey = existingBuild?.previewKey?.ifBlank { null }
                                 ?: stockVehicle?.previewKey?.ifBlank { null }
                                 ?: scannedVehicle?.previewKey?.ifBlank { null }
-                                ?: "gt3_rs"
+                                ?: "swift_hybrid_plus"
 
                             val assetSource = remember(route.vehicleId, route.sourceType, displayName, bodyStyle, previewKey) {
                                 assetRepository.resolveAsset(
@@ -462,12 +505,19 @@ fun CarooApp(
                                     existingBuild?.primaryFinish
                                         ?: stockVehicle?.defaultPaints?.get("body_main")?.finish
                                 )
+                                val savedCaliperHex = existingBuild?.zonePaints?.get("brake_calipers")?.hex
+                                val caliperId = StudioCatalogOptions.calipers
+                                    .firstOrNull { savedCaliperHex != null && it.hex.equals(savedCaliperHex, ignoreCase = true) }
+                                    ?.id
+                                    ?: StudioCatalogOptions.calipers.first().id
                                 VehicleRenderState(
                                     paintName = swatch.name,
                                     paintHex = swatch.hex,
                                     finish = finish,
+                                    twoToneRoof = existingBuild?.zonePaints?.containsKey("roof") == true,
                                     wheelId = existingBuild?.activeParts?.get("wheels")
                                         ?: StudioCatalogOptions.wheels.first().id,
+                                    caliperId = caliperId,
                                     bodyKitId = existingBuild?.activeParts?.get("body_kit")
                                         ?: existingBuild?.activeKitId
                                         ?: StudioCatalogOptions.bodyKits.first().id,
@@ -490,11 +540,7 @@ fun CarooApp(
                                     assetSource = assetSource,
                                     initialRenderState = initialRenderState,
                                     onSaveBuild = { saved -> repository.saveBuildOffline(saved) },
-                                    onExit = {
-                                        if (navController.previousBackStackEntry != null) {
-                                            navController.popBackStack()
-                                        }
-                                    }
+                                    onExit = popBackSafe
                                 )
                             }
                         }
@@ -504,11 +550,7 @@ fun CarooApp(
                                 LocalNavAnimatedVisibilityScope provides this@composable
                             ) {
                                 CaptureHudScreen(
-                                    onClose = {
-                                        if (navController.previousBackStackEntry != null) {
-                                            navController.popBackStack()
-                                        }
-                                    },
+                                    onClose = popBackSafe,
                                     onSubmitScan = { vehicleType, make, model, bodyStyle, confidence ->
                                         repository.addProcessingScan(
                                             vehicleType = vehicleType,
@@ -519,9 +561,7 @@ fun CarooApp(
                                         )
                                         garageTab = GarageTab.MY_SCANS
                                         activeTab = HomeTab.GARAGE
-                                        if (navController.previousBackStackEntry != null) {
-                                            navController.popBackStack()
-                                        }
+                                        popBackSafe()
                                     }
                                 )
                             }
@@ -582,97 +622,56 @@ private fun CarooBottomNavigationBar(
     onSelectTab: (HomeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tabs = HomeTab.entries
-    val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
-    val density = LocalDensity.current
-
-    val pillWidth = 64.dp
-    val pillHeight = 32.dp
-    val pillTopOffset = 16.dp
-    val pillWidthPx = with(density) { pillWidth.toPx() }
-    val pillTopPx = with(density) { pillTopOffset.toPx() }
-
-    var barWidthPx by remember { mutableIntStateOf(0) }
-    val animatedIndex by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = CarooMotion.NavPillSpring,
-        label = "nav_pill_index"
-    )
-
-    // Zero top border / zero divider, full-height 80dp grounded Material 3 bar
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(SurfaceContainerMid)
-            .navigationBarsPadding()
-            .height(CarooSpacing.navBarHeight)
-            .padding(horizontal = CarooSpacing.sm)
-            .onSizeChanged { barWidthPx = it.width }
+            .background(ObsidianSurface)
     ) {
-        // Spring-animated #2B394A active pill with subtle horizontal stretch in flight
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    val slotWidthPx = if (barWidthPx > 0) barWidthPx.toFloat() / tabs.size else 0f
-                    alpha = if (barWidthPx > 0) 1f else 0f
-                    val distance = abs(animatedIndex - selectedIndex)
-                    val stretch = 1f + (distance.coerceIn(0f, 1f) * 0.14f)
-                    scaleX = stretch
-                    scaleY = 1f - ((stretch - 1f) * 0.25f)
-                    translationX = slotWidthPx * animatedIndex + (slotWidthPx - pillWidthPx) / 2f
-                    translationY = pillTopPx
-                }
-                .size(width = pillWidth, height = pillHeight)
-                .clip(CircleShape)
-                .background(SecondaryContainer)
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = OutlineVariant
         )
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            tabs.forEach { tab ->
+        NavigationBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(64.dp),
+            containerColor = ObsidianSurface,
+            contentColor = OnSurface,
+            tonalElevation = 0.dp,
+            windowInsets = WindowInsets(0, 0, 0, 0)
+        ) {
+            HomeTab.entries.forEach { tab ->
                 val selected = tab == activeTab
-                val iconTint by animateColorAsState(
-                    targetValue = if (selected) OnSecondaryContainer else OnSurfaceVariant,
-                    animationSpec = CarooMotion.ColorStateTween,
-                    label = "nav_icon_tint"
-                )
-                val labelColor by animateColorAsState(
-                    targetValue = if (selected) OnSurface else OnSurfaceVariant,
-                    animationSpec = CarooMotion.ColorStateTween,
-                    label = "nav_label_color"
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onSelectTab(tab) }
-                        .padding(top = pillTopOffset),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    Box(
-                        modifier = Modifier.size(width = pillWidth, height = pillHeight),
-                        contentAlignment = Alignment.Center
-                    ) {
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                             contentDescription = tab.label,
-                            tint = iconTint,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
+                    },
+                    label = {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = OnSecondaryContainer,
+                        selectedTextColor = OnSurface,
+                        indicatorColor = SecondaryContainer,
+                        unselectedIconColor = OnSurfaceVariant,
+                        unselectedTextColor = OnSurfaceVariant
+                    ),
+                    modifier = Modifier.semantics {
+                        role = Role.Tab
                     }
-                    Spacer(modifier = Modifier.height(CarooSpacing.xs))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = labelColor,
-                        maxLines = 1
-                    )
-                }
+                )
             }
         }
     }

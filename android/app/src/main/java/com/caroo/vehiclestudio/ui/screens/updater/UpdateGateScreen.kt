@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.caroo.vehiclestudio.data.updater.DownloadState
 import com.caroo.vehiclestudio.data.updater.ReleaseUpdateInfo
+import com.caroo.vehiclestudio.ui.components.rememberSingleFlightGuard
 import com.caroo.vehiclestudio.ui.theme.CarooSpacing
 import com.caroo.vehiclestudio.ui.theme.CarooTheme
 import com.caroo.vehiclestudio.ui.theme.ErrorColor
@@ -63,18 +64,70 @@ import com.caroo.vehiclestudio.ui.theme.tabularNums
 import java.util.Locale
 
 /**
+ * Single-flight coordinator for updater download and install actions.
+ * Rejects duplicate triggers while a download, verification, or install is active.
+ */
+class UpdateActionCoordinator {
+    var isDownloadInFlight: Boolean = false
+        private set
+    var isInstallInFlight: Boolean = false
+        private set
+
+    fun isBusy(state: DownloadState): Boolean =
+        state is DownloadState.Downloading ||
+            state is DownloadState.Verifying ||
+            state is DownloadState.Installing
+
+    fun tryStartDownload(currentState: DownloadState): Boolean {
+        if (isDownloadInFlight || isInstallInFlight || isBusy(currentState)) return false
+        if (currentState is DownloadState.ReadyToInstall || currentState is DownloadState.SimulatedComplete) {
+            return false
+        }
+        isDownloadInFlight = true
+        return true
+    }
+
+    fun markDownloadFinished() {
+        isDownloadInFlight = false
+    }
+
+    fun tryStartInstall(currentState: DownloadState): Boolean {
+        if (isDownloadInFlight || isInstallInFlight || isBusy(currentState)) return false
+        val ready = currentState is DownloadState.ReadyToInstall ||
+            currentState is DownloadState.SimulatedComplete
+        if (!ready) return false
+        isInstallInFlight = true
+        return true
+    }
+
+    fun markInstallFinished() {
+        isInstallInFlight = false
+    }
+
+    fun reset() {
+        isDownloadInFlight = false
+        isInstallInFlight = false
+    }
+}
+
+/**
  * Pure, mutually exclusive action stage for the Update Available modal.
  * Guarantees that `Download & Install` and the `Downloading` progress bar never render together.
  */
 sealed interface UpdateModalActionStage {
     data object Idle : UpdateModalActionStage
     data class Downloading(val percent: Int, val progress: Float) : UpdateModalActionStage
+    data object Verifying : UpdateModalActionStage
+    data object Installing : UpdateModalActionStage
     data class ReadyToInstall(val isSimulated: Boolean) : UpdateModalActionStage
     data class Error(val message: String) : UpdateModalActionStage
 
     val showsDownloadButton: Boolean get() = this is Idle
-    val showsProgressBar: Boolean get() = this is Downloading
+    val showsProgressBar: Boolean
+        get() = this is Downloading || this is Verifying || this is Installing
     val showsInstallButton: Boolean get() = this is ReadyToInstall
+    val isBusy: Boolean
+        get() = this is Downloading || this is Verifying || this is Installing
 
     companion object {
         fun from(state: DownloadState): UpdateModalActionStage = when (state) {
@@ -86,6 +139,8 @@ sealed interface UpdateModalActionStage {
                     progress = (clampedPct / 100f).coerceIn(0f, 1f)
                 )
             }
+            is DownloadState.Verifying -> Verifying
+            is DownloadState.Installing -> Installing
             is DownloadState.ReadyToInstall -> ReadyToInstall(isSimulated = state.isSimulated)
             is DownloadState.SimulatedComplete -> ReadyToInstall(isSimulated = true)
             is DownloadState.Error -> Error(state.message)
@@ -146,6 +201,7 @@ internal fun UpdateModalCard(
     onExitPreview: () -> Unit
 ) {
     val actionStage = remember(downloadState) { UpdateModalActionStage.from(downloadState) }
+    val actionClickGuard = rememberSingleFlightGuard()
     val noteLines = remember(release.releaseNotes) {
         release.releaseNotes
             .lineSequence()
@@ -259,7 +315,7 @@ internal fun UpdateModalCard(
                 when (stage) {
                     is UpdateModalActionStage.Idle -> {
                         Button(
-                            onClick = onStartDownload,
+                            onClick = { actionClickGuard.run(onStartDownload) },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Primary,
@@ -320,9 +376,45 @@ internal fun UpdateModalCard(
                         }
                     }
 
+                    is UpdateModalActionStage.Verifying,
+                    is UpdateModalActionStage.Installing -> {
+                        val statusLabel = if (stage is UpdateModalActionStage.Verifying) {
+                            "Verifying package..."
+                        } else {
+                            "Starting installer..."
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = CarooSpacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(CarooSpacing.sm)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = statusLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OnSurface
+                                )
+                            }
+                            LinearProgressIndicator(
+                                color = Primary,
+                                trackColor = SecondaryContainer,
+                                gapSize = 0.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                            )
+                        }
+                    }
+
                     is UpdateModalActionStage.ReadyToInstall -> {
                         Button(
-                            onClick = onRetryInstall,
+                            onClick = { actionClickGuard.run(onRetryInstall) },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Primary,
@@ -359,7 +451,7 @@ internal fun UpdateModalCard(
                                 )
                             }
                             Button(
-                                onClick = onStartDownload,
+                                onClick = { actionClickGuard.run(onStartDownload) },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Primary,
@@ -383,7 +475,7 @@ internal fun UpdateModalCard(
 
             if (isManualPreview) {
                 TextButton(
-                    onClick = onExitPreview,
+                    onClick = { actionClickGuard.run(onExitPreview) },
                     shape = CircleShape,
                     colors = ButtonDefaults.textButtonColors(contentColor = OnSurfaceVariant)
                 ) {

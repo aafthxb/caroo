@@ -1,6 +1,7 @@
 package com.caroo.vehiclestudio.data.studio
 
 import androidx.annotation.DrawableRes
+import com.caroo.vehiclestudio.BuildConfig
 import com.caroo.vehiclestudio.ui.components.VehicleImageResolver
 
 /**
@@ -19,6 +20,13 @@ sealed interface StudioAssetSource {
         val sourceLabel: String
     ) : StudioAssetSource
 
+    data class LocalAssetGlb(
+        val assetPath: String,
+        val fallbackPreview: ReferenceImagePreview,
+        val capabilities: StudioModelCapabilities = StudioModelCapabilities.SWIFT_LOCAL_GLB,
+        val creatorAttribution: String? = capabilities.creatorAttribution
+    ) : StudioAssetSource
+
     data class RemoteGlbModel(
         val modelId: String,
         val remoteUrl: String,
@@ -35,6 +43,8 @@ interface StudioAssetRepository {
         bodyStyle: String,
         previewKey: String = ""
     ): StudioAssetSource
+
+    fun supportsLive3D(vehicleId: String): Boolean = false
 }
 
 /**
@@ -75,6 +85,57 @@ class OfflineReferenceStudioAssetRepository : StudioAssetRepository {
             vehicleName = displayName,
             bodyStyle = bodyStyle,
             sourceLabel = sourceLabel
+        )
+    }
+}
+
+class LocalGlbStudioAssetRepository(
+    private val fallbackRepository: OfflineReferenceStudioAssetRepository = OfflineReferenceStudioAssetRepository(),
+    private val localGlbAssetByVehicleId: Map<String, String> = if (BuildConfig.DEBUG) {
+        DEFAULT_LOCAL_GLB_ASSETS
+    } else {
+        emptyMap()
+    }
+) : StudioAssetRepository {
+
+    override fun resolveAsset(
+        vehicleId: String,
+        sourceType: String,
+        displayName: String,
+        bodyStyle: String,
+        previewKey: String
+    ): StudioAssetSource {
+        val fallback = fallbackRepository.resolveAsset(
+            vehicleId = vehicleId,
+            sourceType = sourceType,
+            displayName = displayName,
+            bodyStyle = bodyStyle,
+            previewKey = previewKey
+        ) as StudioAssetSource.ReferenceImagePreview
+
+        val glbPath = localGlbAssetByVehicleId[vehicleId]
+        return if (!glbPath.isNullOrBlank()) {
+            StudioAssetSource.LocalAssetGlb(
+                assetPath = glbPath,
+                fallbackPreview = fallback,
+                capabilities = StudioModelCapabilities.SWIFT_LOCAL_GLB,
+                creatorAttribution = SWIFT_CREATOR_ATTRIBUTION
+            )
+        } else {
+            fallback
+        }
+    }
+
+    override fun supportsLive3D(vehicleId: String): Boolean =
+        !localGlbAssetByVehicleId[vehicleId].isNullOrBlank()
+
+    companion object {
+        const val SWIFT_VEHICLE_ID = "stock_hatch_swift_2024"
+        const val SWIFT_GLB_ASSET_PATH = "models/2024_suzuki_swift_hybrid_plus.glb"
+        const val SWIFT_CREATOR_ATTRIBUTION = "Ddiaz Design (CC BY-NC-SA)"
+
+        val DEFAULT_LOCAL_GLB_ASSETS: Map<String, String> = mapOf(
+            SWIFT_VEHICLE_ID to SWIFT_GLB_ASSET_PATH
         )
     }
 }

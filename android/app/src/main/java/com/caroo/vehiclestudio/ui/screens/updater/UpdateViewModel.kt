@@ -10,6 +10,7 @@ import com.caroo.vehiclestudio.data.updater.DownloadState
 import com.caroo.vehiclestudio.data.updater.GitHubReleaseChecker
 import com.caroo.vehiclestudio.data.updater.ReleaseUpdateInfo
 import com.caroo.vehiclestudio.data.updater.UpdateCheckResult
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +32,8 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<UpdaterUiState> = _uiState.asStateFlow()
 
     private var hasCheckedOnLaunch = false
+    private val actionCoordinator = UpdateActionCoordinator()
+    private var activeDownloadJob: Job? = null
 
     /** Deferred past the first frame by CarooApp so startup stays jank-free. */
     fun checkForUpdatesOnLaunchIfNeeded() {
@@ -45,13 +48,19 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             when (val result = GitHubReleaseChecker.checkLatestRelease()) {
                 is UpdateCheckResult.UpdateRequired -> {
                     _uiState.update { current ->
-                        current.copy(
-                            isChecking = false,
-                            pendingUpdate = result.release,
-                            isUpdateModalVisible = current.isUpdateModalVisible,
-                            isManualPreview = false,
-                            downloadState = DownloadState.Idle
-                        )
+                        if (activeDownloadJob?.isActive == true ||
+                            actionCoordinator.isBusy(current.downloadState)
+                        ) {
+                            current.copy(isChecking = false)
+                        } else {
+                            current.copy(
+                                isChecking = false,
+                                pendingUpdate = result.release,
+                                isUpdateModalVisible = current.isUpdateModalVisible,
+                                isManualPreview = false,
+                                downloadState = DownloadState.Idle
+                            )
+                        }
                     }
                 }
                 is UpdateCheckResult.UpToDate -> {
@@ -112,6 +121,8 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openUpdateGatePreview() {
+        if (activeDownloadJob?.isActive == true) return
+        actionCoordinator.reset()
         _uiState.update {
             it.copy(
                 isChecking = false,
@@ -126,6 +137,9 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissManualPreview() {
         if (_uiState.value.isManualPreview && !GitHubReleaseChecker.DEBUG_FORCE_UPDATE_GATE) {
+            activeDownloadJob?.cancel()
+            activeDownloadJob = null
+            actionCoordinator.reset()
             _uiState.update {
                 it.copy(
                     isUpdateModalVisible = false,
@@ -139,14 +153,33 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
 
     fun startDownload() {
         val current = _uiState.value
-        if (current.downloadState is DownloadState.Downloading) return
         val release = current.pendingUpdate ?: return
-        viewModelScope.launch {
-            ApkDownloader.downloadApk(getApplication(), release).collect { state ->
-                _uiState.update { it.copy(downloadState = state) }
-                if (state is DownloadState.ReadyToInstall && !state.isSimulated && state.apkFile != null) {
-                    ApkInstaller.installApk(getApplication(), state.apkFile)
+        if (activeDownloadJob?.isActive == true) return
+        if (!actionCoordinator.tryStartDownload(current.downloadState)) return
+
+        // Transition synchronously so rapid double-taps cannot launch duplicate HTTP/APK jobs.
+        _uiState.update {
+            it.copy(
+                downloadState = DownloadState.Downloading(
+                    downloadedBytes = 0L,
+                    totalBytes = release.apkSizeBytes,
+                    percent = 0
+                )
+            )
+        }
+
+        activeDownloadJob = viewModelScope.launch {
+            try {
+                ApkDownloader.downloadApk(getApplication(), release).collect { state ->
+                    _uiState.update { it.copy(downloadState = state) }
+                    if (state is DownloadState.ReadyToInstall && !state.isSimulated && state.apkFile != null) {
+                        actionCoordinator.markDownloadFinished()
+                        triggerInstall(state)
+                    }
                 }
+            } finally {
+                actionCoordinator.markDownloadFinished()
+                activeDownloadJob = null
             }
         }
     }
@@ -157,10 +190,22 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
             if (state.isSimulated) {
                 dismissManualPreview()
             } else if (state.apkFile != null) {
-                ApkInstaller.installApk(getApplication(), state.apkFile)
+                triggerInstall(state)
             }
         } else {
             startDownload()
+        }
+    }
+
+    private fun triggerInstall(readyState: DownloadState.ReadyToInstall) {
+        val apkFile = readyState.apkFile ?: return
+        if (!actionCoordinator.tryStartInstall(readyState)) return
+        _uiState.update { it.copy(downloadState = DownloadState.Installing) }
+        try {
+            ApkInstaller.installApk(getApplication(), apkFile)
+        } finally {
+            actionCoordinator.markInstallFinished()
+            _uiState.update { it.copy(downloadState = readyState) }
         }
     }
 }

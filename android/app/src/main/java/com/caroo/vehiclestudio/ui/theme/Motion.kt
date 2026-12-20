@@ -41,4 +41,8 @@ object CarooMotion {
 
     val NavFadeEnter: EnterTransition = fadeIn(animationSpec = tween(durationMillis = 220))
     val NavFadeExit: ExitTransition = fadeOut(animationSpec = tween(durationMillis = 180))
+
+    const val StudioExitCoverMs: Int = 180
+    val StudioFadeEnter: EnterTransition = fadeIn(animationSpec = tween(durationMillis = 260))
+    val StudioFadeExit: ExitTransition = fadeOut(animationSpec = tween(durationMillis = 220))
 }

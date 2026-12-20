@@ -2,6 +2,8 @@ package com.caroo.vehiclestudio
 
 import com.caroo.vehiclestudio.data.updater.DownloadState
 import com.caroo.vehiclestudio.data.updater.GitHubReleaseChecker
+import com.caroo.vehiclestudio.ui.components.SingleFlightGuard
+import com.caroo.vehiclestudio.ui.screens.updater.UpdateActionCoordinator
 import com.caroo.vehiclestudio.ui.screens.updater.UpdateModalActionStage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +67,107 @@ class UpdateModalStateMachineTest {
         assertFalse(stage.showsDownloadButton)
         assertFalse(stage.showsProgressBar)
         assertFalse(stage.showsInstallButton)
+    }
+
+    @Test
+    fun verifyingAndInstallingAreBusyAndHideActionButtons() {
+        val verifying = UpdateModalActionStage.from(DownloadState.Verifying)
+        assertTrue(verifying is UpdateModalActionStage.Verifying)
+        assertTrue(verifying.isBusy)
+        assertTrue(verifying.showsProgressBar)
+        assertFalse(verifying.showsDownloadButton)
+        assertFalse(verifying.showsInstallButton)
+
+        val installing = UpdateModalActionStage.from(DownloadState.Installing)
+        assertTrue(installing is UpdateModalActionStage.Installing)
+        assertTrue(installing.isBusy)
+        assertTrue(installing.showsProgressBar)
+        assertFalse(installing.showsDownloadButton)
+        assertFalse(installing.showsInstallButton)
+    }
+
+    @Test
+    fun actionCoordinatorBlocksDuplicateDownloadClicksAcrossActiveStates() {
+        val coordinator = UpdateActionCoordinator()
+
+        // First tap while Idle succeeds and immediately holds the single flight
+        assertTrue(coordinator.tryStartDownload(DownloadState.Idle))
+        assertTrue(coordinator.isDownloadInFlight)
+
+        // Rapid second tap before state transitions off Idle is rejected
+        assertFalse(coordinator.tryStartDownload(DownloadState.Idle))
+
+        // Duplicate clicks while Downloading, Verifying, Installing are rejected
+        assertFalse(coordinator.tryStartDownload(DownloadState.Downloading(100L, 1000L, 10)))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Verifying))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Installing))
+
+        // Even after job finishes, active states still block duplicate download starts
+        coordinator.markDownloadFinished()
+        assertFalse(coordinator.tryStartDownload(DownloadState.Downloading(500L, 1000L, 50)))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Verifying))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Installing))
+        assertFalse(coordinator.tryStartDownload(DownloadState.ReadyToInstall(apkFile = null)))
+        assertFalse(coordinator.tryStartDownload(DownloadState.SimulatedComplete))
+
+        // Error state allows retry once prior download has finished
+        assertTrue(coordinator.tryStartDownload(DownloadState.Error("HTTP 503")))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Error("HTTP 503")))
+        coordinator.markDownloadFinished()
+        assertTrue(coordinator.tryStartDownload(DownloadState.Idle))
+    }
+
+    @Test
+    fun actionCoordinatorGuardsInstallAgainstDuplicateTaps() {
+        val coordinator = UpdateActionCoordinator()
+        val ready = DownloadState.ReadyToInstall(apkFile = null, isSimulated = false)
+
+        // Cannot install while idle, downloading, verifying, or installing
+        assertFalse(coordinator.tryStartInstall(DownloadState.Idle))
+        assertFalse(coordinator.tryStartInstall(DownloadState.Downloading(10L, 100L, 10)))
+        assertFalse(coordinator.tryStartInstall(DownloadState.Verifying))
+        assertFalse(coordinator.tryStartInstall(DownloadState.Installing))
+
+        // First install tap succeeds; second tap while in flight is rejected
+        assertTrue(coordinator.tryStartInstall(ready))
+        assertTrue(coordinator.isInstallInFlight)
+        assertFalse(coordinator.tryStartInstall(ready))
+        assertFalse(coordinator.tryStartDownload(DownloadState.Idle))
+
+        // After finishing install attempt, retry is allowed
+        coordinator.markInstallFinished()
+        assertTrue(coordinator.tryStartInstall(ready))
+
+        coordinator.reset()
+        assertFalse(coordinator.isDownloadInFlight)
+        assertFalse(coordinator.isInstallInFlight)
+    }
+
+    @Test
+    fun singleFlightGuardDebouncesRapidDoubleTaps() {
+        var clock = 1_000L
+        val guard = SingleFlightGuard(cooldownMs = 500L, nowMs = { clock })
+        var invocations = 0
+
+        assertTrue(guard.run { invocations += 1 })
+        assertEquals(1, invocations)
+
+        // Rapid double-taps within cooldown window are no-ops
+        clock = 1_120L
+        assertFalse(guard.run { invocations += 1 })
+        clock = 1_499L
+        assertFalse(guard.run { invocations += 1 })
+        assertEquals(1, invocations)
+
+        // Once cooldown elapses, the next tap executes
+        clock = 1_500L
+        assertTrue(guard.run { invocations += 1 })
+        assertEquals(2, invocations)
+
+        // Explicit reset allows immediate invocation
+        guard.reset()
+        assertTrue(guard.run { invocations += 1 })
+        assertEquals(3, invocations)
     }
 
     @Test
